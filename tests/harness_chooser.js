@@ -46,7 +46,7 @@ ok('the chooser is rendered before the first unconditional redraw',
     'var party=[]; var BUNDLED_BASE=null; var bringParty=true; var gold=0;' +
     'function partyCanTravel(){return party.length>0;}' +
     'function partySummary(){return "";}' +
-    'function esc(s){return String(s);}' +
+    'function esc(s){return String(s);}' + 'function num(n){n=+n;return isFinite(n)?n:0;}' +
     'function rememberBase(){ if(!BUNDLED_BASE) BUNDLED_BASE=JSON.parse(JSON.stringify(BUNDLED_PACK)); }' +
     src.match(/function renderChooser\(\) \{[\s\S]*?\n\}/)[0] +
     '\nrememberBase(); renderChooser(); return document.getElementById("chooseList");')();

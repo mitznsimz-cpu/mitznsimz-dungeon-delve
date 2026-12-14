@@ -268,6 +268,45 @@ Individual runners work too, if you're iterating on one area:
 node tests/harness_combat.js
 ```
 
+### Security (v7.4)
+
+v7.4 was a security release, after an audit of the Encounter Tracker found
+problems that its sibling apps might share. What changed, and how it is kept:
+
+- **Everything that comes in is untrusted.** Saves, party files, adventures
+  and the browser's storage are parsed by `safeParse` (which drops the
+  `__proto__`, `constructor` and `prototype` keys) and rebuilt by `cleanData`
+  into plain data. A save's characters, numbers, fixed choices and run record
+  are then rebuilt field by field: names trimmed and capped at 60 (the
+  screens allow 14), numbers finite and in range, rank and sex checked against
+  their lists. An adventure inside a save file is checked like any other.
+- **What reaches the page is text, or a number.** `esc` escapes all five
+  characters (`'` was missing), and `num` prints a number as a number, so a
+  "number" from a file can never be markup. The Workshop prints a square's
+  link, its number boxes and its dice labels the same way.
+- **Its own storage.** Every page on `mitznsimz-cpu.github.io` shares one
+  browser storage. The game's keys now start `delve_` (they were `dev_`).
+  The first run of v7.4 moves its own keys across once (`moveStorage`), and
+  never reads, writes or clears a key that is not its own. The Encounter
+  Tracker's keys are never named in the code. A bare `prefs` key is only
+  taken if it holds this game's settings.
+- **A security policy.** A `<meta http-equiv="Content-Security-Policy">` tag
+  straight after the charset lets the page run its own script files and, by
+  SHA-256 fingerprint, the one script written inside it, and nothing else. It
+  fetches nothing (`connect-src 'none'`). **After any edit to `index.html`, run
+  `node tools/csp.js`** or the page will not run; the security runner fails the
+  gate if the fingerprint is out of step.
+
+The `security` runner (S1–S7) checks the policy, the code rules, escaping,
+parsing, hostile saves and party files, the storage move, and that saves from
+v7.3.1 (`tests/fixtures/live_v7.3.1_storage.json`, made by
+`tools/make_fixture.js` on the live version) load and save back unchanged.
+`node tools/security_check.js` is the browser half, to run before a release:
+it stores hostile values under every key, opens every screen and the Workshop,
+feeds poisoned files through every file input, tests the policy, and checks the
+move beside a set of Encounter Tracker keys. Requests to `xss.invalid` are
+caught and aborted, so nothing is ever sent.
+
 ### The Workshop (v7.0, stage E1)
 
 A floor editor, opened from the adventure chooser or the menu (*The Workshop…*).

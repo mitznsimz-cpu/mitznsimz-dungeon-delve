@@ -119,7 +119,7 @@ function pageChecks() {
     const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
     const MS = withSound ? loadSound(true).MS : undefined;
     const f = new Function('localStorage', 'MSDD_NS', 'MitzSound', 'document', 'matchMedia', 'stageHush',
-      block + '\nreturn { PREFS: PREFS, SOUND: SOUND, setSound: setSound, setVolume: setVolume, setReduceMotion: setReduceMotion,' +
+      src.slice(src.indexOf('function badKey'), src.indexOf('function cleanStats')) + block + '\nreturn { PREFS: PREFS, SOUND: SOUND, setSound: setSound, setVolume: setVolume, setReduceMotion: setReduceMotion,' +
       ' renderSettings: renderSettings, rm: function () { return reduceMotion; }, sfx: sfx, soundOn: soundOn };');
     const api = f(ls, 'dev_', MS, { getElementById: id => els[id] }, () => ({ matches: systemReduce }), () => {});
     return { api, store, els };

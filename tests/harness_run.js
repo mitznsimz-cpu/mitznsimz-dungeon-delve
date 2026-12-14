@@ -139,7 +139,7 @@ ok('the record is kept apart from the saves', /msdd_meta/.test(src));
 ok('an endless wipe ends the run', /if \(PACK\.endless\) endRun\(cst\.lastDown\)/.test(src));
 ok('the killing blow is noted where a hero falls', (src.match(/st\.lastDown = \{/g) || []).length >= 2);
 ok('a run in progress is saved', /run: RUN,/.test(src) && /RUN = st\.run \|\| null/.test(src));
-ok('a variant is saved', /variant: c\.variant \|\| null/.test(src) && /if \(r\.variant\) ch\.variant = r\.variant/.test(src));
+ok('a variant is saved', /variant: c\.variant \|\| null/.test(src) && /if \(r\.variant\) ch\.variant = cleanText\(r\.variant, 60\)/.test(src));
 
 console.log('\n[U9] the Endless Delve is set up by choosing, not typing (v6.1.7)');
 {

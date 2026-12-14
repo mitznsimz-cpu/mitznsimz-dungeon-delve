@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-SIpgyIGxWkmp0+2oGETPAKOGJwoDnmGb+WATOqLj0yM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -860,7 +861,7 @@
   <button id="hintOk" class="primary">Got it</button></div></div>
 <div id="app">
   <header style="position:relative;padding-right:44px">
-    <h1>Mitz &amp; Simz Dungeon Delve <small>— v7.3.1</small></h1>
+    <h1>Mitz &amp; Simz Dungeon Delve <small>— v7.4</small></h1>
     <div id="hud">--</div>
     <button id="invBtn" aria-label="Packs and spells" title="Packs, and spells to cast between fights">Packs</button><button id="menuBtn" aria-label="Menu">☰</button>
   </header>
@@ -4120,6 +4121,51 @@ function sightChain(f, px, py, facing, d, o) {
 /* ==== MAP CORE END ==== */
 
 /* ==== PARTY CORE START ==== */
+/* --- v7.4: nothing read from a file or from browser storage is trusted ---
+   Every page under mitznsimz-cpu.github.io shares one browser storage, and a
+   save, a party or an adventure can arrive as a file from anyone. So whatever
+   comes in is parsed without the three keys that reach an object's prototype,
+   rebuilt as plain data, and only then used. Caps sit far above anything the
+   game's own screens make: a name there is at most 14 letters, a campaign 32. */
+function badKey(k) { return k === '__proto__' || k === 'constructor' || k === 'prototype'; }   // not a lookup table: { __proto__: 1 } sets a prototype
+var SAFE_STR = 20000, SAFE_DEPTH = 40, SAFE_FILE = 20000000;
+function safeParse(text) {
+  if (typeof text !== 'string') return null;
+  if (text.length > SAFE_FILE) throw new Error('This file is too large to be a Dungeon Delve file.');
+  return JSON.parse(text, function (k, v) { return badKey(k) ? undefined : v; });
+}
+function cleanData(v, d) {
+  d = d || 0;
+  if (v === null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  if (typeof v === 'string') return v.length > SAFE_STR ? v.slice(0, SAFE_STR) : v;
+  if (typeof v !== 'object' || d > SAFE_DEPTH) return null;
+  if (Array.isArray(v)) return v.map(function (x) { return cleanData(x, d + 1); });
+  var o = {};
+  Object.keys(v).forEach(function (k) { if (!badKey(k)) o[k] = cleanData(v[k], d + 1); });
+  return o;
+}
+function cleanText(s, cap) { return typeof s === 'string' || typeof s === 'number' ? String(s).trim().slice(0, cap || 120) : ''; }
+function cleanNum(n, lo, hi, dflt) {
+  if (n === null || n === '' || n === undefined) return dflt;
+  n = +n;
+  if (!isFinite(n)) return dflt;
+  return Math.max(lo, Math.min(hi, n));
+}
+function cleanStats(st) {
+  var o = {};
+  ['str', 'dex', 'con', 'int', 'pie'].forEach(function (k) { o[k] = Math.floor(cleanNum(st && st[k], 1, 99, 10)); });
+  return o;
+}
+function cleanNums(a) { return Array.isArray(a) ? a.map(function (n) { return cleanNum(n, 0, 999, 0); }) : []; }
+function cleanStrs(a, cap) { return Array.isArray(a) ? a.filter(function (s) { return typeof s === 'string'; }).map(function (s) { return s.slice(0, cap || 120); }) : []; }
+/* The record of an endless run in progress, as RUN keeps it. */
+function cleanRun(r) {
+  if (!r || typeof r !== 'object') return null;
+  return { n: cleanNum(r.n, 0, 1e9, 1) | 0, kills: cleanNum(r.kills, 0, 1e9, 0) | 0, gold: cleanNum(r.gold, 0, 1e12, 0),
+           finds: cleanNum(r.finds, 0, 1e9, 0) | 0, deepest: cleanNum(r.deepest, 1, 1e6, 1) | 0 };
+}
+
 /* Pure. No DOM. Every random call takes an explicit rng. Mirrored by the harness. */
 
 
@@ -4358,29 +4404,32 @@ function exportParty(party, gold, packId) {
 
 function importParty(blob, opts) {
   var report = { ok: false, notes: [], party: [] };
-  if (!blob || blob.exportFormat !== 1) { report.notes.push('Unrecognised export format.'); return report; }
+  if (!blob || typeof blob !== 'object' || blob.exportFormat !== 1) { report.notes.push('Unrecognised export format.'); return report; }
+  blob = cleanData(blob);                                   // v7.4: plain data only
   if (!Array.isArray(blob.party) || blob.party.length !== 4) {
     report.notes.push('Expected four characters, found ' + ((blob.party || []).length) + '.');
     return report;
   }
   var maxLv = (opts && opts.maxLevel) || MAX_LEVEL;
 
-  report.party = blob.party.map(function (r) {
-    var ch = makeCharacter(r.name, r.class, r.stats, r.archetype);
-    var lv = Math.min(r.level || 1, maxLv);
-    if (lv < (r.level || 1)) report.notes.push(r.name + ': level ' + r.level + ' reduced to ' + lv + '.');
-    ch.gains = { bp: (r.gains && r.gains.bp || []).slice(0, lv - 1),
-                 mp: (r.gains && r.gains.mp || []).slice(0, lv - 1) };
+  try { report.party = blob.party.map(function (r) {
+    if (!r || typeof r !== 'object') throw new Error('not a character');
+    var nm = cleanText(r.name, 60) || 'Nameless', rl = Math.floor(cleanNum(r.level, 1, 999, 1));
+    var ch = makeCharacter(nm, r.class, cleanStats(r.stats), cleanText(r.archetype, 40) || undefined);
+    var lv = Math.min(rl, maxLv);
+    if (lv < rl) report.notes.push(nm + ': level ' + rl + ' reduced to ' + lv + '.');
+    ch.gains = { bp: cleanNums(r.gains && r.gains.bp).slice(0, lv - 1),
+                 mp: cleanNums(r.gains && r.gains.mp).slice(0, lv - 1) };
     ch.level = lv;
-    ch.xp = Math.min(r.xp || 0, xpForLevel(maxLv));
-    var known = (r.spellsKnown || []);
+    ch.xp = Math.min(cleanNum(r.xp, 0, 1e12, 0), xpForLevel(maxLv));
+    var known = cleanStrs(r.spellsKnown);
     var kept = opts && opts.knownSpellIds ? known.filter(function (s) { return opts.knownSpellIds.indexOf(s) >= 0; }) : known;
-    if (kept.length !== known.length) report.notes.push(r.name + ': ' + (known.length - kept.length) + ' spell(s) not in this adventure.');
+    if (kept.length !== known.length) report.notes.push(nm + ': ' + (known.length - kept.length) + ' spell(s) not in this adventure.');
     ch.spellsKnown = kept;
     ch.bp = maxBP(ch); ch.mp = maxMP(ch);
     return ch;
-  });
-  report.gold = Math.max(0, blob.gold || 0);
+  }); } catch (e) { report.party = []; report.notes.push('A character in this file could not be rebuilt: ' + e.message); return report; }
+  report.gold = Math.floor(cleanNum(blob.gold, 0, 1e12, 0));
   report.ok = true;
   return report;
 }
@@ -4391,6 +4440,7 @@ function importParty(blob, opts) {
 
 var SAVE_FORMAT = 6;
 var ENGINE_VERSION = '1.0.0';
+
 
 /* --- base64 over a byte array; works identically in browser and node --- */
 var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -4517,7 +4567,8 @@ function wrapSaveFile(blob, pack, when) {
   return out;
 }
 function unwrapSaveFile(obj) {
-  if (!obj || typeof obj !== 'object') return { ok: false, notes: ['That file is not readable.'] };
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, notes: ['That file is not readable.'] };
+  obj = cleanData(obj);                                     // v7.4: plain data only
   if (obj.msddSave == null) {
     // a bare save blob pasted from storage still counts
     if (typeof obj.saveFormat === 'number') return { ok: true, save: obj, pack: null, notes: [] };
@@ -4613,7 +4664,8 @@ function migrate(blob) {
 function deserialise(blob, ctx) {
   var out = { ok: false, notes: [], state: null };
 
-  if (!blob || typeof blob !== 'object') { out.notes.push('Save file is not readable.'); return out; }
+  if (!blob || typeof blob !== 'object' || Array.isArray(blob)) { out.notes.push('Save file is not readable.'); return out; }
+  blob = cleanData(blob);                                   // v7.4: plain data only, no prototype keys
   if (typeof blob.saveFormat !== 'number') { out.notes.push('Not a Dungeon Delve save.'); return out; }
   if (blob.saveFormat > SAVE_FORMAT) {
     out.notes.push('This save was made by a newer version of the game (format ' +
@@ -4638,27 +4690,28 @@ function deserialise(blob, ctx) {
   var party;
   try {
     party = b.party.map(function (r) {
-      var ch = makeCharacter(r.name, r.class, r.stats, r.archetype);
-      ch.id = r.id || ch.id;
-      if (r.variant) ch.variant = r.variant;            // v5.5
-      ch.gains = { bp: (r.gains && r.gains.bp || []).slice(), mp: (r.gains && r.gains.mp || []).slice() };
-      ch.level = Math.max(1, Math.min(r.level || 1, MAX_LEVEL));
-      ch.xp = Math.max(0, r.xp || 0);
-      ch.armorBonus = r.armorBonus || 0;
-      ch.equipped = r.equipped || ch.equipped;
-      ch.pack = (r.pack || []).slice();
-      ch.spellsKnown = (r.spellsKnown || []).slice();
-      ch.status = (r.status || []).slice();
-      ch.position = r.position || 1;
-      ch.rank = r.rank || (ch.position <= 2 ? 'front' : 'back');
-      ch.sex = r.sex || 'female';
-      ch.skills = (r.skills || []).slice();
+      if (!r || typeof r !== 'object') throw new Error('not a character');
+      var ch = makeCharacter(cleanText(r.name, 60) || 'Nameless', r.class, cleanStats(r.stats), cleanText(r.archetype, 40) || undefined);
+      ch.id = cleanText(r.id, 60) || ch.id;
+      if (r.variant) ch.variant = cleanText(r.variant, 60);   // v5.5
+      ch.gains = { bp: cleanNums(r.gains && r.gains.bp), mp: cleanNums(r.gains && r.gains.mp) };
+      ch.level = Math.floor(cleanNum(r.level, 1, MAX_LEVEL, 1));
+      ch.xp = cleanNum(r.xp, 0, 1e12, 0);
+      ch.armorBonus = cleanNum(r.armorBonus, -99, 99, 0);
+      ch.equipped = r.equipped && typeof r.equipped === 'object' && !Array.isArray(r.equipped) ? r.equipped : ch.equipped;
+      ch.pack = (Array.isArray(r.pack) ? r.pack : []).filter(function (it) { return it && typeof it === 'object'; });
+      ch.spellsKnown = cleanStrs(r.spellsKnown);
+      ch.status = cleanStrs(r.status, 60);
+      ch.position = Math.floor(cleanNum(r.position, 1, 4, 1));
+      ch.rank = r.rank === 'back' ? 'back' : r.rank === 'front' ? 'front' : (ch.position <= 2 ? 'front' : 'back');
+      ch.sex = r.sex === 'male' ? 'male' : 'female';
+      ch.skills = cleanStrs(r.skills);
       ch.cooldowns = {};
       ch.effects = (r.effects || []).slice();
       // clamp rather than restore-to-full: a wounded party stays wounded
       if (typeof recomputeArmor === 'function') recomputeArmor(ch);
-      ch.bp = Math.max(0, Math.min(r.bp == null ? maxBP(ch) : r.bp, maxBP(ch)));
-      ch.mp = Math.max(0, Math.min(r.mp == null ? maxMP(ch) : r.mp, maxMP(ch)));
+      ch.bp = cleanNum(r.bp, 0, maxBP(ch), maxBP(ch));
+      ch.mp = cleanNum(r.mp, 0, maxMP(ch), maxMP(ch));
       return ch;
     });
   } catch (e) {
@@ -4666,30 +4719,32 @@ function deserialise(blob, ctx) {
     return out;
   }
 
-  if (!b.position || typeof b.position.x !== 'number' || typeof b.position.y !== 'number') {
+  if (!b.position || typeof b.position !== 'object' || !isFinite(b.position.x) || !isFinite(b.position.y)) {
     out.notes.push('Save has no valid party position.');
     return out;
   }
 
   out.state = {
     packId: b.packId, packVersion: b.packVersion,
-    slotName: b.slotName, createdAt: b.createdAt, updatedAt: b.updatedAt,
-    playtimeSec: b.playtimeSec || 0,
+    slotName: cleanText(b.slotName, 120),
+    createdAt: typeof b.createdAt === 'string' ? b.createdAt.slice(0, 40) : null,
+    updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt.slice(0, 40) : null,
+    playtimeSec: cleanNum(b.playtimeSec, 0, 1e10, 0),
     worldSeed: b.worldSeed >>> 0,
     actionRngState: b.actionRngState >>> 0,
     gold: Math.max(0, Math.floor(b.gold) || 0),
-    lightTurns: Math.max(0, b.lightTurns || 0),
-    levitateTurns: Math.max(0, b.levitateTurns || 0),
-    waterwalkTurns: Math.max(0, b.waterwalkTurns || 0),
-    threat: Math.max(0, Math.min(100, b.threat || 0)),
+    lightTurns: cleanNum(b.lightTurns, 0, 1e6, 0),
+    levitateTurns: cleanNum(b.levitateTurns, 0, 1e6, 0),
+    waterwalkTurns: cleanNum(b.waterwalkTurns, 0, 1e6, 0),
+    threat: cleanNum(b.threat, 0, 100, 0),
     position: b.position,
     party: party,
-    world: b.world || {},
-    questFlags: b.questFlags || {},
+    world: b.world && typeof b.world === 'object' ? b.world : {},
+    questFlags: b.questFlags && typeof b.questFlags === 'object' ? b.questFlags : {},
     deepest: Math.max(1, Math.floor(b.deepest || 1)),
     generated: b.generated || null,
     retired: Array.isArray(b.retired) ? b.retired.slice() : [],
-    run: b.run && typeof b.run === 'object' ? b.run : null,
+    run: cleanRun(b.run),
     portal: validPortal(b.portal) ? b.portal : null,
     ally: b.ally && b.ally.name && Array.isArray(b.ally.dice) ? b.ally : null
   };
@@ -9408,10 +9463,10 @@ function showVictory() {
     (RULES.victory && RULES.victory.text) || 'The staff is yours.';
   document.getElementById('vicStats').innerHTML =
     party.map(function (c) {
-      return esc(c.name) + ' \u00b7 ' + CLASSES[c.class].name + ' \u00b7 level ' + c.level;
+      return esc(c.name) + ' \u00b7 ' + esc(CLASSES[c.class].name) + ' \u00b7 level ' + num(c.level);
     }).join('<br>') +
-    '<br>&nbsp;<br>' + gold + ' gold \u00b7 ' +
-    (mins < 60 ? mins + ' minutes' : Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm');
+    '<br>&nbsp;<br>' + num(gold) + ' gold \u00b7 ' +
+    (mins < 60 ? num(mins) + ' minutes' : num(Math.floor(mins / 60)) + 'h ' + num(mins % 60) + 'm');
   document.getElementById('victory').classList.add('on');
 }
 
@@ -9487,15 +9542,15 @@ function renderInv() {
     var card = document.createElement('div'); card.className = 'invch';
     card.innerHTML = '<div class="hd"><b class="openSheet" style="cursor:pointer;' +
       'text-decoration:underline dotted" title="Character sheet">' + esc(ch.name) + '</b><span>' +
-      CLASSES[ch.class].name + ' \u00b7 BP ' + ch.bp + '/' + maxBP(ch) +
-      (maxMP(ch) ? ' \u00b7 MP ' + ch.mp + '/' + maxMP(ch) : '') +
-      ' \u00b7 ' + packCount(ch) + '/' + PACK_LIMIT + '</span></div>';
+      esc(CLASSES[ch.class].name) + ' \u00b7 BP ' + num(ch.bp) + '/' + num(maxBP(ch)) +
+      (maxMP(ch) ? ' \u00b7 MP ' + num(ch.mp) + '/' + num(maxMP(ch)) : '') +
+      ' \u00b7 ' + num(packCount(ch)) + '/' + num(PACK_LIMIT) + '</span></div>';
 
     ['weapon', 'armor', 'shield'].forEach(function (slot) {
       var it = ch.equipped[slot];
       if (!it) return;
       var row = document.createElement('div'); row.className = 'invit';
-      row.innerHTML = '<div class="nm">' + esc(itemLabel(it)) + ' <span class="empty-note">' + slot + '</span></div>';
+      row.innerHTML = '<div class="nm">' + esc(itemLabel(it)) + ' <span class="empty-note">' + esc(slot) + '</span></div>';
       card.appendChild(row);
     });
 
@@ -9581,7 +9636,7 @@ function renderInv() {
       var sp = SPELLS[sid];
       var row = document.createElement('div'); row.className = 'invit';
       var nm = document.createElement('div'); nm.className = 'nm';
-      nm.innerHTML = esc(sp.name) + '<span class="empty-note"> \u00b7 ' + sp.mp + ' MP \u00b7 ' +
+      nm.innerHTML = esc(sp.name) + '<span class="empty-note"> \u00b7 ' + num(sp.mp) + ' MP \u00b7 ' +
                      esc(spellBlurb(sp)) + '</span>';
       row.appendChild(nm);
       var aimed = sp.target === 'ally';
@@ -11248,12 +11303,12 @@ function renderRosterList() {
     row.className = 'rrow' + (i === selFoe ? ' sel' : '') + (f.bp <= 0 ? ' dead' : '');
     var reachable = meleeTargets(cst).indexOf(f) >= 0;
     if (i === selFoe && f.bp > 0) row.className += ' target';
-    row.innerHTML = '<span>' + LETTERS[i] + '&nbsp; ' + esc(f.name) +
+    row.innerHTML = '<span>' + esc(LETTERS[i]) + '&nbsp; ' + esc(f.name) +
       ' <span class="rk">' + (f.rank === 'back' ? 'BACK' : 'FRONT') +
       (f.bp > 0 && !reachable ? ' \u00b7 out of reach' : '') +
       (f.bp > 0 && f.blinded > 0 ? ' \u00b7 half-blind' : '') +
       (f.bp > 0 && f.windup ? ' \u00b7 <b class="tell">winding up</b>' : '') + '</span></span>' +
-      '<span>' + (f.bp > 0 ? f.bp : '\u2014') + '</span>';
+      '<span>' + (f.bp > 0 ? num(f.bp) : '\u2014') + '</span>';
     if (f.bp > 0) row.addEventListener('click', function () { selFoe = i; renderCombat(); });
     host.appendChild(row);
   });
@@ -11269,7 +11324,7 @@ function renderRosterList() {
       var n = (r[1] === 1 ? foeBack(cst) : foeFront(cst)).length;
       var row = document.createElement('div');
       row.className = 'rrow' + (selRank === r[1] ? ' target' : '') + (n ? '' : ' dead');
-      row.innerHTML = '<span>Their ' + r[0] + ' rank</span><span>' + n + '</span>';
+      row.innerHTML = '<span>Their ' + esc(r[0]) + ' rank</span><span>' + num(n) + '</span>';
       if (n) row.addEventListener('click', function () { selRank = r[1]; renderCombat(); });
       host.appendChild(row);
     });
@@ -11291,8 +11346,8 @@ function renderRosterList() {
     row.innerHTML = '<span>' + esc(c.name) +
       ' <span class="rk">' + (isFront(c) ? 'FRONT' : 'BACK') +
       (c.status.length ? ' \u00b7 ' + esc(c.status[0]) : '') + '</span></span>' +
-      '<span>' + (c.bp > 0 ? c.bp + '/' + maxBP(c) : '\u2014') +
-      (mp ? ' \u00b7 ' + c.mp + 'mp' : '') + '</span>';
+      '<span>' + (c.bp > 0 ? num(c.bp) + '/' + num(maxBP(c)) : '\u2014') +
+      (mp ? ' \u00b7 ' + num(c.mp) + 'mp' : '') + '</span>';
     if (pickable) row.addEventListener('click', function () { selAlly = i; renderCombat(); });
     host.appendChild(row);
   });
@@ -11411,7 +11466,7 @@ function foldActions(host, groups, ch) {
     var ready = list.filter(function (b) { return !b.disabled; }).length;
     var t = document.createElement('button');
     t.className = 'fold' + (ACT_MENU === g ? ' open' : '');
-    t.innerHTML = names[g] + (g !== 'more' ? ' <small>' + ready + '/' + list.length + '</small>' : '') + ' <span>&#9652;</span>';
+    t.innerHTML = esc(names[g]) + (g !== 'more' ? ' <small>' + num(ready) + '/' + num(list.length) + '</small>' : '') + ' <span>&#9652;</span>';
     t.setAttribute('aria-expanded', ACT_MENU === g ? 'true' : 'false');
     t.addEventListener('click', function () { ACT_MENU = ACT_MENU === g ? null : g; renderActions(); });
     host.appendChild(t);
@@ -11493,7 +11548,7 @@ function renderTargetLine() {
   if (rankSelectable()) {
     var rn = (selRank === 1 ? foeBack(cst) : foeFront(cst)).length;
     bits.push('Area spells hit <b>their ' + (selRank === 1 ? 'back' : 'front') +
-              ' rank</b> (' + rn + ')');
+              ' rank</b> (' + num(rn) + ')');
   }
   if (foe && foe.bp > 0) bits.push('Attacking <b>' + esc(foe.name) + '</b>');
   if (allySelectable() && party[selAlly])
@@ -11511,14 +11566,14 @@ function renderCombat() {
   var turnEl = document.getElementById('cturn');
   if (cst.outcome) { turnEl.textContent = ''; turnEl.className = ''; }
   else if (i !== null) {
-    turnEl.innerHTML = '<span class="rnd">Round ' + cst.round + '</span>' +
+    turnEl.innerHTML = '<span class="rnd">Round ' + num(cst.round) + '</span>' +
       '<span class="who">' + esc(party[i].name) + '\u2019s turn</span>' +
       '<span class="rk">' + (isFront(party[i]) ? 'front rank' : 'back rank') + '</span>';
     var tk = cst.round + ':' + i;
     turnEl.className = 'on' + (turnEl.dataset.k !== tk && !reduceMotion ? ' new' : '');
     if (turnEl.dataset.k !== tk) { turnEl.dataset.k = tk; setTimeout(function () { turnEl.classList.remove('new'); }, 600); }
   } else {
-    turnEl.innerHTML = '<span class="rnd">Round ' + cst.round + '</span>' +
+    turnEl.innerHTML = '<span class="rnd">Round ' + num(cst.round) + '</span>' +
       '<span class="who dim">they act\u2026</span>';
     turnEl.className = 'on';
   }
@@ -11679,7 +11734,42 @@ function endCombat() {
 }
 
 /* ---------- storage layer (the only place localStorage is touched) ---------- */
-var MSDD_NS = 'dev_';                 // prod build flips to ''
+/* v7.4: every page under mitznsimz-cpu.github.io shares one browser storage,
+   so the game keeps its own keys under its own name, delve_, and never reads,
+   writes or clears a key that is not its own. Until v7.4 it used dev_ (and,
+   in early builds, no prefix at all); the first run of v7.4 moves its own
+   keys across, once, and is safe to run again. The Encounter Tracker's keys
+   are never named here, so they cannot be touched. */
+var MSDD_NS = 'delve_';
+var STORE_OWN = ['msdd_save_auto', 'msdd_save_auto.prev', 'msdd_save_s1', 'msdd_save_s2', 'msdd_save_s3',
+                 'msdd_mine', 'msdd_meta', 'msdd_workshop', 'prefs'];
+var STORE_OLD = ['dev_', ''];
+/* 'prefs' is a common word: an old key of that name is only taken if it holds
+   this game's settings. Every other name begins msdd_ and is the game's own. */
+function isOurPrefs(raw) {
+  try { var p = JSON.parse(raw); return !!p && typeof p === 'object' && 'view3d' in p && 'paws' in p; } catch (e) { return false; }
+}
+function moveStorage(ls, ns) {
+  var moved = [], dropped = [];
+  if (!ls) return { moved: moved, dropped: dropped };
+  STORE_OWN.forEach(function (name) {
+    STORE_OLD.forEach(function (old) {
+      var from = old + name;
+      if (from === ns + name) return;
+      var raw;
+      try { raw = ls.getItem(from); } catch (e) { return; }
+      if (raw == null) return;
+      if (name === 'prefs' && !isOurPrefs(raw)) return;          // someone else's
+      try {
+        if (ls.getItem(ns + name) == null) { ls.setItem(ns + name, raw); moved.push(from); }
+        ls.removeItem(from); dropped.push(from);
+      } catch (e) { /* storage full or blocked: leave the old key where it is */ }
+    });
+  });
+  try { if (ls.getItem('dev___t') != null) ls.removeItem('dev___t'); } catch (e) {}
+  return { moved: moved, dropped: dropped };
+}
+var STORE_MOVE = (function () { try { return moveStorage(typeof localStorage !== 'undefined' ? localStorage : null, MSDD_NS); } catch (e) { return null; } })();
 function packId() { return PACK.id; }
 function packVersion() { return PACK.version; }
 var SLOT_IDS = ['auto', 's1', 's2', 's3'];
@@ -11705,7 +11795,13 @@ function storageAvailable() {
 /* v7.1: adventures built in the Workshop and kept on this device. */
 function mineKey() { return MSDD_NS + 'msdd_mine'; }
 function mineAll() {
-  try { var m = JSON.parse(localStorage.getItem(mineKey()) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; }
+  try {
+    var m = safeParse(localStorage.getItem(mineKey()) || '{}'), o = {};
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return {};
+    // v7.4: storage is shared with every page on this address, so it is read like a file
+    Object.keys(m).forEach(function (id) { if (m[id] && typeof m[id] === 'object' && !Array.isArray(m[id]) && Array.isArray(m[id].floors)) o[id] = cleanData(m[id]); });
+    return o;
+  } catch (e) { return {}; }
 }
 function mineGet(id) { var m = mineAll(); return m[id] || null; }
 function mineSave(pk) {
@@ -11722,7 +11818,7 @@ var META = null;
 function metaKey() { return MSDD_NS + 'msdd_meta'; }
 function getMeta() {
   if (META) return META;
-  try { var raw = localStorage.getItem(metaKey()); META = cleanMeta(raw ? JSON.parse(raw) : null); }
+  try { var raw = localStorage.getItem(metaKey()); META = cleanMeta(raw ? safeParse(raw) : null); }
   catch (e) { META = emptyMeta(); }
   return META;
 }
@@ -11735,7 +11831,9 @@ function putMeta(m) {
 function readSlot(id) {
   try {
     var raw = localStorage.getItem(slotKey(id));
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    var b = safeParse(raw);                                 // v7.4: read like a file
+    return b && typeof b === 'object' && !Array.isArray(b) ? cleanData(b) : { __corrupt: true };
   } catch (e) { return { __corrupt: true }; }
 }
 
@@ -11829,6 +11927,8 @@ function prepareSavePack(raw, filePack) {
     return l.ok ? { ok: true, notes: [] } : { ok: false, notes: l.errors };
   }
   if (filePack && filePack.id === raw.packId) {
+    var fv = validatePack(filePack);                        // v7.4: checked like any adventure loaded from a file
+    if (!fv.ok) return { ok: false, notes: fv.errors.slice(0, 6) };
     l = loadPack(filePack);
     return l.ok ? { ok: true, notes: ['Loaded ' + filePack.name + ' from the save file.'] }
                 : { ok: false, notes: l.errors };
@@ -11964,10 +12064,10 @@ function renderMenu() {
                     ' ' + raw.generated.seed : raw.packId === (BUNDLED_BASE || BUNDLED_PACK).id
                     ? (BUNDLED_BASE || BUNDLED_PACK).name : 'another adventure') + '</span>' : '') : '';
     card.innerHTML =
-      '<div class="hd"><b>' + SLOT_LABEL[id] + (d ? ' \u00b7 ' + whose : '') + '</b>' +
-      '<span class="meta">' + (d ? d.levels + ' \u00b7 ' + d.played : broken ? 'unreadable' : 'empty') + '</span></div>' +
+      '<div class="hd"><b>' + esc(SLOT_LABEL[id]) + (d ? ' \u00b7 ' + whose : '') + '</b>' +
+      '<span class="meta">' + (d ? esc(d.levels) + ' \u00b7 ' + esc(d.played) : broken ? 'unreadable' : 'empty') + '</span></div>' +
       '<div class="meta">' + (broken ? 'This save cannot be read. It may have been cut off while it was written.'
-        : d ? esc(d.names) + '<br>' + when : 'no save in this slot') + '</div>';
+        : d ? esc(d.names) + '<br>' + esc(when) : 'no save in this slot') + '</div>';
 
     var acts = document.createElement('div'); acts.className = 'acts';
 
@@ -12124,6 +12224,8 @@ function floorSnapshot() {
 
 /* Swapping adventures abandons the current run, so say so plainly. */
 function applyPack(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) { packNote('<span class="err">That file is not an adventure.</span>'); return false; }
+  data = cleanData(data);                                   // v7.4: plain data only, no prototype keys
   var check = validatePack(data);
   if (!check.ok) {
     packNote('<span class="err">This adventure cannot be loaded:</span>' +
@@ -12223,7 +12325,7 @@ function showRunEnd(sum, rec) {
   document.getElementById('runBlow').textContent = blowText(sum);
   document.getElementById('runStats').innerHTML = runLines(sum).map(function (l) {
     var k = { 'Floor reached': 'depth', 'Foes felled': 'kills', 'Gold found': 'gold' }[l[0]];
-    return '<div><span>' + esc(l[0]) + '</span><b>' + l[1] + '</b>' +
+    return '<div><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b>' +
            '<i class="best">' + (k && rec.best.indexOf(k) >= 0 ? 'best yet' : '') + '</i></div>';
   }).join('');
   document.getElementById('runUnlocks').innerHTML = rec.gained.length
@@ -12312,7 +12414,7 @@ function renderChooser() {
   var cont = !inPlay && typeof continueSlot === 'function' ? continueSlot() : null;
   if (cont) {
     var cd = describeSave(cont.raw), where = describeWhere(cont.raw);
-    opt('Continue', esc(where ? where + ' \u2014 ' : '') + esc(cd.names.split(',')[0]) + ' & co. (' + cd.levels + ')' +
+    opt('Continue', esc(where ? where + ' \u2014 ' : '') + esc(cd.names.split(',')[0]) + ' &amp; co. (' + esc(cd.levels) + ')' +
         (cd.when ? ', saved ' + esc(timeAgo(cd.when)) : '') + (cont.slot === 'auto.prev' ? ' \u00b7 the autosave before' : '') + '.',
         'resume', function () {
           var r = loadFrom(cont.slot);
@@ -12346,7 +12448,7 @@ function renderChooser() {
 
   var base = BUNDLED_BASE || BUNDLED_PACK;
   opt(base.name,
-      'The written adventure. ' + base.floors.length +
+      'The written adventure. ' + num(base.floors.length) +
       ' floors, hand-built, with a story to it.' +
       (travelling ? ' Veterans start where they left off.' : ''),
       'enter', function () { startBundled(); });
@@ -12700,7 +12802,7 @@ function renderRoster() {
       var sp = document.createElement('span');
       var m = mod(s.stats[k]);
       if (s.stats[k] <= 8) sp.className = 'low';
-      sp.innerHTML = STAT_NAME[k] + ' <b>' + s.stats[k] + '</b> ' + (m >= 0 ? '+' + m : m);
+      sp.innerHTML = esc(STAT_NAME[k]) + ' <b>' + num(s.stats[k]) + '</b> ' + (m >= 0 ? '+' + num(m) : num(m));
       sl.appendChild(sp);
     });
     el.appendChild(sl);
@@ -12792,18 +12894,21 @@ function renderParty() {
     else if (!cst) el.addEventListener('click', function () { openSheet(c); });
     el.innerHTML =
       '<div class="nm">' + esc(c.name) + '</div>' +
-      '<div class="cl"><span class="cn">' + CLASSES[c.class].name.slice(0, 3) + ' &middot; </span>L' + c.level +
+      '<div class="cl"><span class="cn">' + esc(CLASSES[c.class].name.slice(0, 3)) + ' &middot; </span>L' + num(c.level) +
         (canLevel(c) ? ' <b class="rdy">&#9650;</b>' : '') + '</div>' +
-      '<div class="bar bp ' + w + '"><i style="width:' + (100 * c.bp / mBP) + '%"></i></div>' +
-      '<div class="num"><span>BP</span><span>' + c.bp + '/' + mBP + '</span></div>' +
-      (mMP ? '<div class="bar"><i style="width:' + (100 * c.mp / mMP) + '%"></i></div>' +
-             '<div class="num"><span>MP</span><span>' + c.mp + '/' + mMP + '</span></div>' : '');
+      '<div class="bar bp ' + esc(w) + '"><i style="width:' + num(100 * c.bp / mBP) + '%"></i></div>' +
+      '<div class="num"><span>BP</span><span>' + num(c.bp) + '/' + num(mBP) + '</span></div>' +
+      (mMP ? '<div class="bar"><i style="width:' + num(100 * c.mp / mMP) + '%"></i></div>' +
+             '<div class="num"><span>MP</span><span>' + num(c.mp) + '/' + num(mMP) + '</span></div>' : '');
     host.appendChild(el);
   });
 }
 
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
-  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+/* v7.4: a number printed into the page is printed as a number. A value read
+   from a save or an adventure that should be a number may be text. */
+function num(n) { n = +n; return isFinite(n) ? n : 0; }
 
 /* ---------- threat ---------- */
 var THREAT_FLAVOUR = [
@@ -12877,8 +12982,16 @@ function loadPrefs() {
   var d = { sound: true, volume: 0.7, reduce: null, paws: true, hints: true, hintsSeen: {}, view3d: true };
   try {
     var raw = localStorage.getItem(MSDD_NS + 'prefs');
-    var p = raw ? JSON.parse(raw) : null;
-    if (p) Object.keys(d).forEach(function (k) { if (p[k] != null) d[k] = p[k]; });
+    var p = raw ? safeParse(raw) : null;
+    // v7.4: each setting rebuilt to its own kind; anything else stays at its default
+    if (p && typeof p === 'object') Object.keys(d).forEach(function (k) {
+      var v = p[k];
+      if (v == null) return;
+      if (k === 'volume') { if (isFinite(+v)) d.volume = Math.max(0, Math.min(1, +v)); }
+      else if (k === 'reduce') { if (typeof v === 'boolean') d.reduce = v; }
+      else if (k === 'hintsSeen') { if (typeof v === 'object' && !Array.isArray(v)) { d.hintsSeen = {}; Object.keys(v).forEach(function (h) { if (!badKey(h) && (typeof v[h] === 'number' || typeof v[h] === 'boolean')) d.hintsSeen[h] = v[h]; }); } }
+      else if (typeof v === 'boolean') d[k] = v;
+    });
   } catch (e) { /* a private window: the defaults */ }
   return d;
 }
@@ -16821,7 +16934,7 @@ document.getElementById('choosePackFile').addEventListener('change', function (e
   var fr = new FileReader();
   fr.onload = function () {
     var data;
-    try { data = JSON.parse(fr.result); }
+    try { data = safeParse(fr.result); }
     catch (err) { chooseNote('<span class="err">That file is not valid JSON.</span>'); return; }
     if (applyPack(data)) document.getElementById('chooser').classList.remove('on');
     else chooseNote(document.getElementById('packNotes').innerHTML);
@@ -16836,7 +16949,7 @@ document.getElementById('packFile').addEventListener('change', function (e) {
   var fr = new FileReader();
   fr.onload = function () {
     var data;
-    try { data = JSON.parse(fr.result); }
+    try { data = safeParse(fr.result); }
     catch (err) { packNote('<span class="err">That file is not valid JSON.</span>'); return; }
     applyPack(data);
   };
@@ -16875,7 +16988,7 @@ document.getElementById('saveFile').addEventListener('change', function (e) {
   var fr = new FileReader();
   fr.onload = function () {
     var obj;
-    try { obj = JSON.parse(fr.result); }
+    try { obj = safeParse(fr.result); }
     catch (err) { menuNote('That file is not valid JSON.', true); return; }
     var u = unwrapSaveFile(obj);
     if (!u.ok) { menuNote(u.notes.join(' '), true); return; }
@@ -16926,7 +17039,7 @@ document.getElementById('impFile').addEventListener('change', function (e) {
   var fr = new FileReader();
   fr.onload = function () {
     var blob;
-    try { blob = JSON.parse(fr.result); }
+    try { blob = safeParse(fr.result); }
     catch (err) { menuNote('That file is not valid JSON.', true); return; }
     var res = importParty(blob, { maxLevel: MAX_LEVEL });
     if (!res.ok) { menuNote(res.notes.join(' '), true); return; }

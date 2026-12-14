@@ -633,6 +633,12 @@ function edNewDraft(size, start) {
   ];
 
   function el(id) { return document.getElementById(id); }
+  /* v7.4: a file or the browser's storage is read without the keys that reach a
+     prototype, and rebuilt as plain data; the game's own helpers when it has them. */
+  function readJSON(text) {
+    var v = typeof safeParse === 'function' ? safeParse(text) : JSON.parse(text);
+    return typeof cleanData === 'function' ? cleanData(v) : v;
+  }
   function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function F() { if (WS.fi >= WS.draft.floors.length) WS.fi = WS.draft.floors.length - 1; return WS.draft.floors[WS.fi]; }
 
@@ -981,7 +987,7 @@ function edNewDraft(size, start) {
   }
   function saveDraft() { try { localStorage.setItem(DRAFT_KEY(), JSON.stringify(WS.draft)); } catch (e) {} }
   function loadDraft() {
-    try { var d = JSON.parse(localStorage.getItem(DRAFT_KEY()) || 'null'); if (d && d.floors && d.floors[0] && d.floors[0].cells) return d; } catch (e) {}
+    try { var d = readJSON(localStorage.getItem(DRAFT_KEY()) || 'null'); if (d && typeof d === 'object' && Array.isArray(d.floors) && d.floors[0] && Array.isArray(d.floors[0].cells)) return d; } catch (e) {}
     return null;
   }
   function packNow() { return edPackFrom(WS.draft, BUNDLED_BASE || BUNDLED_PACK); }
@@ -1230,7 +1236,7 @@ function edNewDraft(size, start) {
     if (ft.type === 'stairsDown' || ft.type === 'stairsUp') {
       var lk = JSON.parse(JSON.stringify(WS.draft.floors)); edLinkStairs(lk);
       var me = lk[WS.fi].features[k], to = me && me.to ? lk.map(function (q) { return q.id; }).indexOf(me.to) : -1;
-      html += '<p style="margin:0 0 8px">' + (to >= 0 ? 'Leads to floor ' + (to + 1) + ', square ' + me.at.join(',') + '.'
+      html += '<p style="margin:0 0 8px">' + (to >= 0 ? 'Leads to floor ' + (to + 1) + ', square ' + escH(me.at.join(',')) + '.'
               : '<span style="color:#f0b8a8">Not linked yet: ' + (ft.type === 'stairsDown' ? 'put stairs up on the floor below.' : 'put stairs down on the floor above.') + '</span>') + '</p>';
     }
     if (ft.type === 'door') {
@@ -1248,7 +1254,7 @@ function edNewDraft(size, start) {
     if (ft.type === 'lever') html += '<label>What the party hears when it is pulled<textarea data-k="note" maxlength="200">' + escH(ft.note || '') + '</textarea></label>';
     if (ft.type === 'plate') html += '<label>Or make it a trap<select data-k="trap"><option value="">No trap</option>' + opts(ED_TRAPS.map(function (x) { return [x, x]; }), ft.trap || '') + '</select></label>';
     if (ED_GATES.indexOf(ft.type) >= 0 && ft.needsLever) html += '<p style="margin:0 0 8px">Opened by ' + escH(ft.needsLever) + '. (Link tool: tap it to unlink.)</p>';
-    if (ft.type === 'teleporter') html += '<p style="margin:0 0 8px">' + (ft.at ? 'Sends the party to ' + ft.at.join(',') + '.' : '<span style="color:#f0b8a8">Goes nowhere yet: use Link.</span>') + '</p>';
+    if (ft.type === 'teleporter') html += '<p style="margin:0 0 8px">' + (Array.isArray(ft.at) ? 'Sends the party to ' + escH(ft.at.join(',')) + '.' : '<span style="color:#f0b8a8">Goes nowhere yet: use Link.</span>') + '</p>';
     if ('text' in ft || ['staff', 'exit', 'textTrigger', 'secretDoor'].indexOf(ft.type) >= 0)
       html += '<label>What the party reads<textarea data-k="text" maxlength="240">' + escH(ft.text || '') + '</textarea></label>';
     html += '<button id="wsDelThing" style="height:30px;min-height:0;font-size:11px">Remove it</button>';
@@ -1352,8 +1358,8 @@ function edNewDraft(size, start) {
     var rd = new FileReader();
     rd.onload = function () {
       try {
-        var pk = JSON.parse(rd.result);
-        if (!pk.floors || !pk.floors[0] || !pk.floors[0].cells) throw new Error('No floor in it');
+        var pk = readJSON(rd.result);
+        if (!pk || typeof pk !== 'object' || !Array.isArray(pk.floors) || !pk.floors[0] || !Array.isArray(pk.floors[0].cells)) throw new Error('No floor in it');
         var fl = pk.floors.map(function (q, i) { var f = JSON.parse(JSON.stringify(q)); f.id = 'w' + (i + 1); f.terrain = f.terrain || {}; f.features = f.features || {};
           Object.keys(f.features).forEach(function (k) { delete f.features[k].to; delete f.features[k].at; }); return f; });
         change(function () {
@@ -1427,10 +1433,10 @@ function edNewDraft(size, start) {
     h.appendChild(nb);
     renderLibForm();
   }
-  function num(id, v, lo, hi, label) { return '<label>' + label + '<input type="number" id="' + id + '" value="' + v + '" min="' + lo + '" max="' + hi + '" inputmode="numeric"></label>'; }
+  function num(id, v, lo, hi, label) { return '<label>' + escH(label) + '<input type="number" id="' + escH(id) + '" value="' + (isFinite(+v) ? +v : 0) + '" min="' + lo + '" max="' + hi + '" inputmode="numeric"></label>'; }
   function diceRow(pfx, d, label) {
-    return '<fieldset><legend>' + label + '</legend><div class="row">' + num(pfx + 'N', d[0], 1, 6, 'Dice') +
-      '<label>Sides<select id="' + pfx + 'S">' + ED_DIE.map(function (x) { return '<option' + (x === d[1] ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+    return '<fieldset><legend>' + escH(label) + '</legend><div class="row">' + num(pfx + 'N', d[0], 1, 6, 'Dice') +
+      '<label>Sides<select id="' + escH(pfx) + 'S">' + ED_DIE.map(function (x) { return '<option' + (x === +d[1] ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       num(pfx + 'P', d[2], 0, 12, 'Plus') + '</div></fieldset>';
   }
   function readDice(pfx) { return [parseInt(el(pfx + 'N').value, 10), parseInt(el(pfx + 'S').value, 10), parseInt(el(pfx + 'P').value, 10)]; }
@@ -1453,22 +1459,24 @@ function edNewDraft(size, start) {
     if (LIB.kind === 'items') {
       html += '<label>What it says about itself<textarea id="wsLibDesc" maxlength="200">' + escH(cur ? cur.desc : src.desc || '') + '</textarea></label>';
       html += '<div class="row">' + num('wsLibVal', src.value || 0, 0, 3000, 'Worth (gold)') + '</div>';
-      if (src.slot === 'weapon') html += diceRow('wsLibDmg', src.damage || [1, 6, 0], 'Damage');
+      if (src.slot === 'weapon') html += diceRow('wsLibDmg', Array.isArray(src.damage) ? src.damage : [1, 6, 0], 'Damage');
       if (src.slot === 'armor' || src.slot === 'shield') html += '<div class="row">' + num('wsLibDef', src.defenseBonus || 0, 0, 8, 'Defence') + '</div>';
       if (src.slot === 'trinket') html += '<div class="row">' + num('wsLibDef', src.defenseBonus || 0, -3, 3, 'Defence') + num('wsLibHit', src.hitBonus || 0, -3, 3, 'To hit') +
         num('wsLibBpB', src.bpBonus || 0, 0, 10, 'Body') + num('wsLibMpB', src.mpBonus || 0, 0, 8, 'Magic') + '</div>';
-      if (src.use && src.use.dice) html += diceRow('wsLibUse', src.use.dice, 'Strength (' + src.use.kind + ')');
+      if (src.use && Array.isArray(src.use.dice)) html += diceRow('wsLibUse', src.use.dice, 'Strength (' + src.use.kind + ')');
       if ((src.tags || []).indexOf('key') < 0) html += '<label><span><input type="checkbox" id="wsLibQuest"' + ((src.flags || []).indexOf('quest') >= 0 && cur ? ' checked' : '') + '> A quest item: it cannot be sold or lost</span></label>';
       else html += '<p style="font-size:11px;color:var(--text-dim);margin:0 0 8px">A key of your own: choose it for a locked door in Inspect, and put it in a chest.</p>';
     } else {
       html += '<div class="row">' + num('wsLibLvl', src.level, 1, 12, 'Level') + num('wsLibDefM', src.defense, 8, 24, 'Defence') + '</div>';
-      html += diceRow('wsLibBp', src.bp, 'Toughness (body points)');
-      (src.attacks || []).forEach(function (a, i) {
+      html += diceRow('wsLibBp', Array.isArray(src.bp) ? src.bp : [1, 8, 0], 'Toughness (body points)');
+      (Array.isArray(src.attacks) ? src.attacks : []).forEach(function (a, i) {
+        if (!a || typeof a !== 'object') return;
+        var dm = Array.isArray(a.damage) ? a.damage : [1, 6, 0];
         html += '<fieldset><legend>Attack ' + (i + 1) + (a.reach === 'ranged' ? ' (ranged)' : '') + '</legend><div class="row">' +
           '<label>Name<input id="wsLibA' + i + 'n" maxlength="24" value="' + escH(a.name) + '"></label>' + num('wsLibA' + i + 'h', a.toHit, 0, 12, 'To hit') + '</div>' +
-          '<div class="row">' + num('wsLibA' + i + 'dN', a.damage[0], 1, 6, 'Dice') +
-          '<label>Sides<select id="wsLibA' + i + 'dS">' + ED_DIE.map(function (x) { return '<option' + (x === a.damage[1] ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-          num('wsLibA' + i + 'dP', a.damage[2], 0, 12, 'Plus') + '</div></fieldset>';
+          '<div class="row">' + num('wsLibA' + i + 'dN', dm[0], 1, 6, 'Dice') +
+          '<label>Sides<select id="wsLibA' + i + 'dS">' + ED_DIE.map(function (x) { return '<option' + (x === +dm[1] ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+          num('wsLibA' + i + 'dP', dm[2], 0, 12, 'Plus') + '</div></fieldset>';
       });
       html += '<label><span><input type="checkbox" id="wsLibBoss"' + ((src.traits || []).indexOf('boss') >= 0 ? ' checked' : '') + '> A boss (fights alone; worth more)</span></label>';
     }
