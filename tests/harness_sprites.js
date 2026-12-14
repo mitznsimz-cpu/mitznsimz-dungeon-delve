@@ -280,7 +280,7 @@ ok('the roster only offers a toggle where there is a choice',
    /if \(haveBoth\.length > 1\)/.test(src),
    'offering M/F for a class with one sculpt would be a lie');
 ok('sex is stored on the character', /sex: sex \|\| 'female',/.test(src));
-ok('and survives a save', /sex: c\.sex \|\| 'female',/.test(src) && /ch\.sex = r\.sex \|\| 'female';/.test(src));
+ok('and survives a save', /sex: c\.sex \|\| 'female',/.test(src) && /ch\.sex = r\.sex === 'male' \? 'male' : 'female';/.test(src));
 ok('the sample party is Pete male, Sharron female', (()=>{
   const tp=(P.testParties||[])[0];
   const pete=tp.members.find(m=>m.name==='Pete');

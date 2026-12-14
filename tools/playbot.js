@@ -392,7 +392,7 @@ async function playRun(browser, n, mode, motion) {
   let lastOutcome = null, fled = 0, fightLog = [], missed = 0, lastSig = '', still = 0, foesWait = 0, frozenFor = 0, wanderFor = 0;
   await page.goto('file://' + HTML);
   await page.waitForTimeout(400);
-  await page.evaluate((v) => { try { localStorage.clear(); if (v === '2d') localStorage.setItem((window.MSDD_NS || 'dev_') + 'prefs', JSON.stringify({ view3d: false })); } catch (e) {} }, VIEW);
+  await page.evaluate((v) => { try { var ns = window.MSDD_NS || 'delve_'; Object.keys(localStorage).filter(function (k) { return k.indexOf(ns) === 0; }).forEach(function (k) { localStorage.removeItem(k); }); if (v === '2d') localStorage.setItem(ns + 'prefs', JSON.stringify({ view3d: false })); } catch (e) {} }, VIEW);
   await page.reload(); await page.waitForTimeout(400);
   await page.evaluate(PAGE);
 

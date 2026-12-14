@@ -343,7 +343,7 @@ ok('the pick handler checks both sides',
 ok('the chosen ally is marked in the list', /rrow\.ally\.friend\{border-color:var\(--gold\)/.test(src));
 ok('the acting character is marked too', /rrow\.acting\{background/.test(src));
 ok('the list shows BP and MP so the choice is informed',
-   /c\.bp \+ '\/' \+ maxBP\(c\)/.test(src) && /' \\u00b7 ' \+ c\.mp \+ 'mp'/.test(src));
+   /num\(c\.bp\) \+ '\/' \+ num\(maxBP\(c\)\)/.test(src) && /' \\u00b7 ' \+ num\(c\.mp\) \+ 'mp'/.test(src));
 ok('a heal defaults to whoever most needs it', /default the heal target to whoever most needs it/.test(src));
 ok('the prompt does not point at anything unreachable',
    !/a name below/.test(src), 'the copy referred to the hidden party bar');

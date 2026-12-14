@@ -47,7 +47,9 @@ On a touch screen, use the on-screen pad to move and turn. It also has Use, Sear
 | `mitznsimz_minis.js` | The shared miniatures library. The game has a copy built in, and the tests check that the copy matches this file |
 | `sw.js`, `msdd.webmanifest`, `icon.svg`, `icon-*.png` | Offline play, and installing it as an app with its own icon |
 | `packs/` | The adventure as a standalone pack, for editing. `docs/pack_authoring.md` explains the format |
-| `tests/` | 29 headless test runners, and `run_gate.sh`, which runs them all |
+| `tests/` | 32 headless test runners, and `run_gate.sh`, which runs them all |
+| `tools/security_check.js` | The security check in a real browser: hostile values in every stored key and every file input, the page's policy, and saves from the last version. `node tools/security_check.js` |
+| `tools/csp.js` | Rewrites the page's security policy after an edit to `index.html`. `node tools/csp.js` |
 | `tools/party_balance.js` | The party balance test: plays the campaign and an 8-floor delve with 13 party mixes. `node tools/party_balance.js` |
 | `docs/TESTING.md` | Running the game locally, the tests, and where everything lives in the code |
 
@@ -59,7 +61,11 @@ You need [Node](https://nodejs.org). From the top folder:
 sh tests/run_gate.sh
 ```
 
-It runs 31 runners with 2,685 checks, and ends with `GATE PASSED`. Each runner lifts a marked block of code straight out of `index.html` and runs it in Node, so the tests can't drift from the game.
+It runs 32 runners with 2,751 checks, and ends with `GATE PASSED`. Each runner lifts a marked block of code straight out of `index.html` and runs it in Node, so the tests can't drift from the game.
+
+## Privacy and security
+
+The game collects nothing and sends nothing anywhere: no analytics, no tracking, no fonts or scripts from the web. Your saves, settings and Workshop adventures stay in this browser, under keys that start `delve_`. The page carries a security policy that stops it from running any script but its own or contacting any other site, and everything it reads from a file or from storage is checked and rebuilt before it is used.
 
 ## Licence
 
