@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-SIpgyIGxWkmp0+2oGETPAKOGJwoDnmGb+WATOqLj0yM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nrOzfjBP7Km76G46v1xk2wxEXOsvxpUdswFiIsD9ZAw='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -3943,7 +3943,11 @@ function packFloor(id) {
     regions: JSON.parse(JSON.stringify(f.regions || {})),
     regionMap: JSON.parse(JSON.stringify(f.regionMap || {})),
     materials: JSON.parse(JSON.stringify(f.materials || {})),
-    monsterScale: f.monsterScale || 1
+    monsterScale: f.monsterScale || 1,
+    // v7.4.1: the floor's zone was dropped here too, so in play every written
+    // floor wore the zone its habitat suggests (Ashkeld's Warren drew as damp
+    // halls, not sewer; its Laboratory as crypt, not arcane).
+    zone: typeof f.zone === 'string' && f.zone ? f.zone : null
   };
 }
 /* ==== PACK CORE END ==== */
@@ -14651,7 +14655,9 @@ function v3dActive() {
   return !!V3D;
 }
 function v3dZone(f) {
-  if (f.zone) return f.zone;
+  // a zone the pack names, if the view knows it; an unknown name falls through
+  // to the floor's habitat rather than to the view's default
+  if (f.zone && (typeof MSDDMat === 'undefined' || !MSDDMat.ZONES || MSDDMat.ZONES[f.zone])) return f.zone;
   if (/^g\d/.test(f.id || '') && typeof themeFor === 'function') {        // a delve: the seed picks among the theme's zones (v5.5)
     var d = f.depth || 1, th = themeFor(d);
     var list = delveZones(GEN_THEMES.indexOf(th), th.zones, PACK && PACK.endless ? getMeta() : null);
