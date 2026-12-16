@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **The minis library's size limit** in `tests/harness_chooser.js` goes from 800 KB to 2 MB, agreed with Pete, so more figures can be redrawn. It's at 771 KB. Check loading on a real phone before getting near the limit.
+
+### 2026-12-16 — Claude (collaboration)
 - **The minis library is loaded as a file now,** as in Hold the Line, instead of being embedded in `index.html`. Pete approved it. `index.html` goes from 1.52 MB to about 0.8 MB. The game can't run without `mitznsimz_minis.js`, so it's in `ASSETS` in `sw.js`.
 - **Changing a figure** no longer touches `index.html`, so there's no copying and no new policy fingerprint.
 - **Left for the next minis version:** two comments inside the shared core still say the Delve embeds it. Changing them now would put Hold the Line's copy out of step.
