@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.12.0:** redrew the orcs and brigands (orc, orc.raider, orc.champion, brigand, brigand.archer) with their 5 hurt poses, on `claude/minis-2.12.0`. OpenAI drew them, Claude reviewed them and redrew the orc heads, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
+- Hold the Line's minis test passed on this library before merging.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.11.0:** redrew the undead (skeleton, skeleton.archer, bone.knight, ghoul, wraith) with their 5 hurt poses, on `claude/minis-2.11.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names.
 - **The bear now has `face: "left"`,** which is how he was always drawn. Without it, he stood facing away from the party. Pete approved this too. The other 88 figures are unchanged.
 - Hold the Line's minis test passed on this library before merging.
