@@ -14,7 +14,7 @@ const ASSETS = fs.existsSync('./msdd_assets.js') ? fs.readFileSync('./msdd_asset
 const G = new Function(ASSETS + grab('TEXTURE ATLAS') + grab('BUNDLED PACK') + grab('PACK CORE') +
   'var __L=loadPack(BUNDLED_PACK);' + grab('MAP CORE') + grab('PARTY CORE') + grab('SAVE CORE') +
   grab('WORLD CORE') + grab('EVENT CORE') + grab('COMBAT CORE') + grab('GEN CORE') +
-  '\nvar floor=null;\nreturn {generateDelve,BUNDLED_PACK,GEN_THEMES,validatePack};')();
+  '\nvar floor=null;\nreturn {generateDelve,BUNDLED_PACK,GEN_THEMES,validatePack,packFloor,loadPack};')();
 
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + (x ? '  -> ' + x : '')); } };
@@ -120,6 +120,30 @@ console.log('\n[V6] the stair you stand on casts no shadow (v6.1.10)');
   const V = fs.readFileSync('./msdd_view3d.js', 'utf8');
   ok('the shadow pass leaves out the stair underfoot', /stairMeshes\.forEach\(function \(dm\) \{ if \(dm\.key !== stairHere\) dm\.mesh\.draw\(\); \}\)/.test(V));
   ok('stepping on or off a stair redoes the shadows', /if \(hereNow !== stairHere\)/.test(V) && /lampShadow\[k\]\.stale = true/.test(V));
+}
+
+console.log('\n[V7] the floor in play keeps its zone (v7.4.1)');
+{
+  // packFloor() is the copy the game plays and hands to the view. Before
+  // v7.4.1 it dropped the zone, so [V2] passed on the pack while the game drew
+  // Ashkeld's Warren as damp halls and its Laboratory as a crypt.
+  const v3 = src.slice(src.indexOf('function v3dZone(f) {'), src.indexOf('function v3dHooks() {'));
+  const zoneOf = new Function('MSDD3D', 'MSDDMat', 'PACK', v3 + '\nreturn v3dZone;')(V, M, null);
+  FLOORS.forEach(f => {
+    const pf = G.packFloor(f.id);
+    ok(f.id + ': the floor in play keeps the zone it names (' + f.zone + ')', pf && pf.zone === f.zone, pf && pf.zone);
+    ok(f.id + ': and the view is handed that zone', zoneOf(pf) === f.zone, zoneOf(pf));
+  });
+  ok('the zones differ from what the habitat alone would give, so this test can tell',
+     FLOORS.some(f => { const c = Object.assign({}, f); delete c.zone; return V.zoneFor(c, M) !== f.zone; }));
+  const bare = G.packFloor(FLOORS[0].id); delete bare.zone;
+  ok('a floor that names no zone still gets one by its habitat', zoneOf(Object.assign({}, bare, { zone: null })) === V.zoneFor(bare, M));
+  ok('a zone the view does not know falls back the same way, not to the default', zoneOf(Object.assign({}, bare, { zone: 'nowhere' })) === V.zoneFor(bare, M));
+  const own = JSON.parse(JSON.stringify(G.BUNDLED_PACK)); own.id = 'zone.test'; own.floors[0].zone = 'lava';
+  const L = G.loadPack(own);
+  ok('a pack of my own (the Workshop\'s) keeps its zone too', L.ok && G.packFloor(own.floors[0].id).zone === 'lava' && zoneOf(G.packFloor(own.floors[0].id)) === 'lava',
+     L.ok ? G.packFloor(own.floors[0].id).zone : L.errors.join('; '));
+  G.loadPack(G.BUNDLED_PACK);
 }
 
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
