@@ -181,7 +181,9 @@ const kb = s => Math.round(s.length/1024);
 // minis 2.6.0 redraws six figures and their poses in much finer detail (about
 // 95 kb more), so the library's budget goes from 760 to 800.
 // Since minis 2.6.0 the library is a file of its own, as in Hold the Line, so it
-// is weighed by itself and index.html holds only the game.
+// is weighed by itself and index.html holds only the game. Its budget goes from
+// 800 kb to 2 MB, agreed with Pete: room to redraw nearly every figure. Check how
+// fast the game loads on a real phone before getting near it.
 const coreKb = kb(fs.readFileSync('./mitznsimz_minis.js', 'utf8'));
 // v5.3: v5.0 to v5.3 (the play bot's fixes, hints, torchlight, motion and the
 // dressed stone) add about 60 kb, so the budget goes from 700 to 760; the
@@ -189,7 +191,7 @@ const coreKb = kb(fs.readFileSync('./mitznsimz_minis.js', 'utf8'));
 // v6.1 (the run record, the phone layout, the delve setup panel) adds about 15 kb: 760 to 790
 ok('the game file is much smaller than it was, not counting the shared minis', kb(src) < 790, kb(src) + ' kb');
 ok('and the whole file stays under 2 MB', kb(src) < 2048, kb(src) + ' kb');
-ok('and the shared minis keep to their own budget', coreKb < 800, coreKb + ' kb');
+ok('and the shared minis keep to their own budget', coreKb < 2048, coreKb + ' kb');
 // v4.9: with the renders out, the asset file is the textures alone (about 128 kb)
 ok('and the textures stay small', kb(assets) > 60 && kb(assets) < 200, kb(assets) + ' kb');
 
