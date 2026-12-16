@@ -7,6 +7,8 @@
 // and Ashkeld's placements.
 const fs = require('fs');
 const src = fs.readFileSync('./index.html', 'utf8');
+// the shared miniatures (MINI CORE) are a file of their own, loaded before the game's script
+const MINIS = fs.readFileSync('./mitznsimz_minis.js', 'utf8');
 
 function grabFrom(text, tag) {
   const re = new RegExp('/\\* ==== ' + tag + ' START ==== \\*/([\\s\\S]*?)/\\* ==== ' + tag + ' END ==== \\*/');
@@ -14,7 +16,7 @@ function grabFrom(text, tag) {
   if (!mm) { console.error('FAIL: ' + tag + ' markers missing'); process.exit(1); }
   return mm[1];
 }
-const grab = tag => grabFrom(src, tag);
+const grab = tag => grabFrom(tag === 'MINI CORE' ? MINIS : src, tag);
 
 const BOOT = grab('BUNDLED PACK') + grab('MINI CORE') + grab('PACK CORE') +
   '\nvar __L = loadPack(BUNDLED_PACK);' +

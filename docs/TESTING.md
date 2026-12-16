@@ -7,7 +7,7 @@ everything before it. You never link slices together.
 
 Clone or download this repo, then, from its top folder:
 
-- **To play:** double-click `index.html` (keep `msdd_assets.js`, `motion.js` and `sound.js` beside it)
+- **To play:** double-click `index.html` (keep the `.js` files beside it; it can't run without `mitznsimz_minis.js`)
 - **To test:** `cd` to that folder and run `sh tests/run_gate.sh`
 
 That's it.
@@ -18,7 +18,7 @@ That's it.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | **The game.** Open this. Everything is inside it, including the drawn miniatures |
+| `index.html` | **The game.** Open this. It needs `mitznsimz_minis.js` beside it |
 | `msdd_assets.js` | Wall textures (CC0, from 3dtextures.me). Optional: without it the walls are drawn as masonry. Since v4.9 it carries no figure renders |
 | `msdd_materials.js` | v6.0: the 3D view's materials and zones: stone, wood, iron and doors drawn by a shader into textures, the coverings (moss, soot and lava, crystal, frost, dust, roots, sand, ore, fungus), water, and point-light shadows. Optional |
 | `msdd_view3d.js` | v6.0: the 3D view. Builds the floor from the game's own data and draws it in WebGL 2. Optional: without it, or without WebGL 2, or with the setting off, the view is drawn in 2D |
@@ -28,7 +28,7 @@ That's it.
 | `docs/pack_authoring.md` | How to write a pack: terrain, traps, finds, mechanisms, habitats, miniatures and the rest |
 | `tests/run_gate.sh` | Runs every harness in order. Your pre-commit check |
 | `msdd_party_balance.js` | The party balance test: plays the campaign and an 8-floor delve with 13 party mixes and prints how each fares. `node msdd_party_balance.js` (about 15 seconds). Not part of the gate |
-| `mitznsimz_minis.js` | The miniatures library shared with Hold the Line (2.6.0: 94 figures and 133 poses). The game embeds it; the gate checks the copy matches |
+| `mitznsimz_minis.js` | The miniatures library shared with Hold the Line (2.6.0: 94 figures and 133 poses). The game needs it: since minis 2.6.0 the page loads this file, where before it carried its own copy |
 | `tests/harness_*.js` | 30 runners. `run` covers the run record, unlocks, class variants, loot rarities and the zone pick. `view3d` covers the zones, the floor built in 3D and the hand-over between the views. `minis` covers the shared miniature library, `terrain` the floor's second layer, `campaign` saves, the town and banter, `motion` the fight animation, `bestiary` habitats and the creatures that live in them, `sound` sound.js and the game's settings, `dungeon` traps, chests, finds, mechanisms and the generator's dressing, `rogue` the Rogue, locks, signature moves, tools, spells and rings |
 
 
@@ -52,8 +52,8 @@ Bump `CACHE` in `sw.js` on every release or returning players keep the old build
 
 ## Playing it
 
-Double-click the HTML. It runs from `file://` with no server — everything is
-inline, no build step, no dependencies.
+Double-click the HTML. It runs from `file://` with no server: no build
+step, no dependencies. Keep the other `.js` files beside it.
 
 **One caveat.** Safari blocks `localStorage` on `file://` URLs, so saving will
 fail silently there. Two options:
@@ -692,7 +692,7 @@ Open the HTML in a text editor and search for these markers:
 | `WORLD CORE` | Per-floor state, stair transitions, victory; which encounter wanders up where you stand |
 | `RUN CORE` | v6.1: the run record, the unlock ladder, class variants, the zone pick, the run summary |
 | `GEN CORE` | The endless-delve generator, with terrain and creatures by theme, and the dressing: traps, finds, ice, pillars |
-| `MINI CORE` | The shared miniature library (`mitznsimz_minis.js`, embedded word for word) |
+| `MINI CORE` | The shared miniature library (in `mitznsimz_minis.js`, not `index.html`) |
 | `BUNDLED PACK` | The adventure data itself — content, not engine |
 
 Everything outside those markers is presentation and wiring — safe to change

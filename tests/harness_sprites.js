@@ -7,11 +7,13 @@
 // pack with its old render names put back.
 const fs=require('fs');
 const src=fs.readFileSync('./index.html','utf8');
+// the shared miniatures (MINI CORE) are a file of their own, loaded before the game's script
+const MINIS = fs.readFileSync('./mitznsimz_minis.js', 'utf8');
 const assetPath='./msdd_assets.js';
 const ASSETS=require('fs').existsSync(assetPath)?require('fs').readFileSync(assetPath,'utf8'):'';
 
 function grab(t){const re=new RegExp('/\\* ==== '+t+' START ==== \\*/([\\s\\S]*?)/\\* ==== '+t+' END ==== \\*/');
- const m=src.match(re); if(!m){console.error('FAIL: '+t+' missing');process.exit(1);} return m[1];}
+ const m=(t==='MINI CORE'?MINIS:src).match(re); if(!m){console.error('FAIL: '+t+' missing');process.exit(1);} return m[1];}
 const FIXTURE = {"mn.goblin":[0,0,256,256,[47,13,209,243],"front"],"mn.goblinArcher":[256,0,256,256,[36,13,220,243],"right"],
   "hero.fighter.m":[512,0,256,256,[54,13,203,243],"front"],"hero.fighter.f":[0,256,256,256,[61,13,195,243],"front"],
   "hero.wizard.f":[256,256,256,256,[35,13,222,243],"left"],"hero.priest.m":[512,256,256,256,[50,13,206,243],"front"]};

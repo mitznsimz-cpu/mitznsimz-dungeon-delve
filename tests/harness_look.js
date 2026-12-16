@@ -573,7 +573,7 @@ ok('a struck sprite draws the inverted frame', /if \(flash && SPRITES_FLASH\)/.t
 // v4.1: monsters and heroes share one drawn-figure path, so one check covers
 // both; the behaviour itself is exercised in the minis harness.
 // v4.2: the shared library names the finish 'negative'
-ok('drawn figures go negative when struck', /finish === 'negative' \? MINI_NEGATIVE/.test(src) && /miniLook\(opts\.flash \? 'negative' : 'lit'/.test(src));
+ok('drawn figures go negative when struck', /finish === 'negative' \? MINI_NEGATIVE/.test(fs.readFileSync('./mitznsimz_minis.js', 'utf8')) && /miniLook\(opts\.flash \? 'negative' : 'lit'/.test(src));
 ok('monsters and heroes both pass the flash through',
    /drawMini[\s\S]{0,400}flash: flash/.test(src) && /drawHero[\s\S]{0,400}flash: flash/.test(src));
 ok('they get a pale plate so it reads as inverted', /black-on-white, not black-on-black/.test(src));

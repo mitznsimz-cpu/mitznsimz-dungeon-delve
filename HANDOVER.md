@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **The minis library is loaded as a file now,** as in Hold the Line, instead of being embedded in `index.html`. Pete approved it. `index.html` goes from 1.52 MB to about 0.8 MB. The game can't run without `mitznsimz_minis.js`, so it's in `ASSETS` in `sw.js`.
+- **Changing a figure** no longer touches `index.html`, so there's no copying and no new policy fingerprint.
+- **Left for the next minis version:** two comments inside the shared core still say the Delve embeds it. Changing them now would put Hold the Line's copy out of step.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.6.0:** redrew the goblin, kobold, ogre, troll, warlock.m and warlock.f, with their hurt and cast poses, on `claude/pilot-minis`. OpenAI drew them and Claude reviewed them; Pete approved adding these six. Same ids, sizes, bases and pose names, so nothing else changes.
 - **The library's size budget** in `tests/harness_chooser.js` goes from 760 to 800 KB, with Pete's agreement. The new figures hold about four times as much data as the old ones.
 - Hold the Line gets the same core block next.

@@ -1,13 +1,15 @@
 // Drawn miniatures: the library of unpainted figures used wherever a pack has
 // no render. Since v4.2 the library is the shared file both Mitz & Simz games
-// use (mitznsimz_minis.js), embedded here as MINI CORE; [M8] holds it to that. Checks the sculpts are sound, that every monster and hero resolves
+// use (mitznsimz_minis.js), a file the page loads before the game; [M8] holds it to that. Checks the sculpts are sound, that every monster and hero resolves
 // to one, that nothing drawn is clipped by its cache canvas, and that the
 // figures stand, scale, flash, fade and fall the way the battle line needs.
 const fs=require('fs');
 const src=fs.readFileSync('./index.html','utf8');
+// the shared miniatures (MINI CORE) are a file of their own, loaded before the game's script
+const MINIS = fs.readFileSync('./mitznsimz_minis.js', 'utf8');
 
 function grab(t){const re=new RegExp('/\\* ==== '+t+' START ==== \\*/([\\s\\S]*?)/\\* ==== '+t+' END ==== \\*/');
- const m=src.match(re); if(!m){console.error('FAIL: '+t+' missing');process.exit(1);} return m[1];}
+ const m=(t==='MINI CORE'?MINIS:src).match(re); if(!m){console.error('FAIL: '+t+' missing');process.exit(1);} return m[1];}
 
 /* ---------- a recording canvas ----------
    Tracks the transform, samples every curve and arc it is given, and keeps the
@@ -94,8 +96,8 @@ ok("Hold the Line's names for them resolve", [['wolfRider','wolf.rider'],['gelCu
   ['redDragon','dragon.red'],['font','font.holy'],['oil','oil.flask']].every(([a,b])=>M.miniId(a)===b));
 ok('the young red dragon is large, leaving room for others', LIB['dragon.red'].size==='large');
 ok('no figure ships a measured box (miniBounds measures its own)',
-   (()=>{const a=src.indexOf('var MINI_SHARED_FIGURES = {'), b=src.indexOf('\n};', a);
-         return a>0 && b>a && src.slice(a,b).indexOf('"_box"')<0;})());
+   (()=>{const a=MINIS.indexOf('var MINI_SHARED_FIGURES = {'), b=MINIS.indexOf('\n};', a);
+         return a>0 && b>a && MINIS.slice(a,b).indexOf('"_box"')<0;})());
 ok('every figure has a faction and a rules size', IDS.every(id=>M.MINI_FACTIONS[LIB[id].faction] && M.MINI_SIZES[LIB[id].size]),
    IDS.filter(id=>!(M.MINI_FACTIONS[LIB[id].faction] && M.MINI_SIZES[LIB[id].size])).join(','));
 ok('the sculpts face a declared way', IDS.every(id=>!LIB[id].face || LIB[id].face==='left' || LIB[id].face==='right'));
@@ -279,7 +281,7 @@ ok('heroes look toward the enemy', (()=>{const g=mockCtx({}); M.drawHero(g,50,90
    return g.calls.some(c=>c[0]==='scale' && c[1]===-1);})());
 
 console.log('\n[M7] wiring in the game');
-ok('the library sits before the pack loader', src.indexOf('==== MINI CORE START') < src.indexOf('==== PACK CORE START'));
+ok('the library is loaded before the game', src.indexOf('<script src="mitznsimz_minis.js"></script>') > 0 && src.indexOf('<script src="mitznsimz_minis.js"></script>') < src.indexOf('==== PACK CORE START'));
 ok('loading a pack registers its sculpts', /if \(typeof registerPackMinis === 'function'\) registerPackMinis\(p\);/.test(src));
 // v4.5: drawn through the stage; a figure the stage felled is turned over by the stage
 ok('combat passes the monster\'s ref, the way it faces, and its slot width', /drawMini\(g, (x, ground|fx, fy), hgt \* 1\.05, m\.level, m\.art, alive \? 1 : 0\.5, (hitNow|flashNow),\s+m\.ref, 'right', alive( \|\| felled)? \? 0 : -1, null, step \* 1\.15\)/.test(src));
@@ -307,9 +309,8 @@ ok('the library carries a version stamp', /^\d+\.\d+\.\d+$/.test(M.MITZ_MINIS_VE
 ok('the canonical file sits beside the game', fs.existsSync(SHARED), 'copy mitznsimz_minis.js into this folder');
 if (fs.existsSync(SHARED)) {
   const canon = fs.readFileSync(SHARED, 'utf8');
-  const block = src.match(/\/\* ==== MINI CORE START ==== \*\/[\s\S]*?\/\* ==== MINI CORE END ==== \*\//)[0];
-  ok('the game embeds it word for word', canon.trim() === block.trim(),
-     'run the sync: the embedded MINI CORE differs from mitznsimz_minis.js');
+  ok('the game has no second copy of it', !/MINI CORE START|var MINI_LIBRARY\b/.test(src), 'index.html still embeds the library');
+  ok('and it is kept for offline play', fs.readFileSync('./sw.js', 'utf8').indexOf("'./mitznsimz_minis.js'") > 0);
   const stamp = (canon.match(/MITZ_MINIS_VERSION = '([^']+)'/) || [])[1];
   ok('and at the same version', stamp === M.MITZ_MINIS_VERSION, stamp + ' vs ' + M.MITZ_MINIS_VERSION);
   const alone = new Function('var module={exports:{}};' + canon + '\nreturn module.exports;')();
