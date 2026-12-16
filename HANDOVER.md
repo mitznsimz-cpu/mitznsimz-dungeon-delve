@@ -7,13 +7,13 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 | Agent | Branch | Files | Since |
 | --- | --- | --- | --- |
-| Claude | `claude/pilot-minis` | `mitznsimz_minis.js`, `index.html` (the embedded core), `tests/harness_chooser.js`, `docs/` | 2026-12-16 |
+| — | — | — | — |
 
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
 - **Minis 2.6.0:** redrew the goblin, kobold, ogre, troll, warlock.m and warlock.f, with their hurt and cast poses, on `claude/pilot-minis`. OpenAI drew them and Claude reviewed them; Pete approved adding these six. Same ids, sizes, bases and pose names, so nothing else changes.
-- **The library's size budget** in `tests/harness_chooser.js` goes from 760 to 800 KB. The new figures hold about four times as much data as the old ones.
+- **The library's size budget** in `tests/harness_chooser.js` goes from 760 to 800 KB, with Pete's agreement. The new figures hold about four times as much data as the old ones.
 - Hold the Line gets the same core block next.
 
 ### 2026-12-16 — Claude
