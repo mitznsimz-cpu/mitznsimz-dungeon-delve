@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.13.0:** redrew the beasts (wolf, hound, rat, spider, serpent) with their 5 hurt poses, on `claude/minis-2.13.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
+- **These five now face right, with no `face: "left"`,** so they no longer look away when they're hurt. Three facing checks in `tests/harness_minis.js` used the wolf as their left-facing monster, so they now use the bear. The beetle and the bear still face left.
+- Hold the Line's minis test passed on this library before merging.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.12.0:** redrew the orcs and brigands (orc, orc.raider, orc.champion, brigand, brigand.archer) with their 5 hurt poses, on `claude/minis-2.12.0`. OpenAI drew them, Claude reviewed them and redrew the orc heads, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
 - Hold the Line's minis test passed on this library before merging.
 
