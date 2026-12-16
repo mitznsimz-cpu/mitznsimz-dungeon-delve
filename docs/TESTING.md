@@ -28,7 +28,7 @@ That's it.
 | `docs/pack_authoring.md` | How to write a pack: terrain, traps, finds, mechanisms, habitats, miniatures and the rest |
 | `tests/run_gate.sh` | Runs every harness in order. Your pre-commit check |
 | `msdd_party_balance.js` | The party balance test: plays the campaign and an 8-floor delve with 13 party mixes and prints how each fares. `node msdd_party_balance.js` (about 15 seconds). Not part of the gate |
-| `mitznsimz_minis.js` | The miniatures library shared with Hold the Line (2.5.0: 94 figures and 133 poses). The game embeds it; the gate checks the copy matches |
+| `mitznsimz_minis.js` | The miniatures library shared with Hold the Line (2.6.0: 94 figures and 133 poses). The game embeds it; the gate checks the copy matches |
 | `tests/harness_*.js` | 30 runners. `run` covers the run record, unlocks, class variants, loot rarities and the zone pick. `view3d` covers the zones, the floor built in 3D and the hand-over between the views. `minis` covers the shared miniature library, `terrain` the floor's second layer, `campaign` saves, the town and banter, `motion` the fight animation, `bestiary` habitats and the creatures that live in them, `sound` sound.js and the game's settings, `dungeon` traps, chests, finds, mechanisms and the generator's dressing, `rogue` the Rogue, locks, signature moves, tools, spells and rings |
 
 
@@ -71,7 +71,8 @@ Then open `http://localhost:8000/index.html`.
 Every figure in the game is drawn from the shared Mitz & Simz minis library,
 and since minis 2.4.0 they strike, cast, guard and flinch in fights with Hold
 the Line's poses. Since minis 2.5.0 every hero class has a man's and a
-woman's figure, so Wren the rogue is drawn as a woman.
+woman's figure, so Wren the rogue is drawn as a woman. Minis 2.6.0 redrew the
+goblin, kobold, ogre, troll and both warlocks, with their poses.
 The renders made from STL files are on the back burner until the original
 sculptors give permission: the game no longer ships them, the pack no longer
 names them, and they stay off. The machinery is still there, so an asset file
