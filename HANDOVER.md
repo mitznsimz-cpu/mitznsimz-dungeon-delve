@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.9.1:** one drawing changed, on `claude/minis-2.9.1`. The axe in barbarian.f's strike sits 0.03 further back, because it broke Hold the Line's margin at the edge of a posed canvas (its minis test caught it). **For next time:** run Hold the Line's `tests/minis.test.js` on a new library before merging it here.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.9.0:** redrew the barbarian, paladin, druid, monk and tinker, men and women, with their 24 poses, on `claude/minis-2.9.0`. That's every hero. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 84 figures are unchanged. The Delve has no classes for these yet, so they show in Hold the Line first.
 - The library is now about 1.2 MB of its 2 MB. Hold the Line gets the same core block next.
 
