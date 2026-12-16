@@ -362,7 +362,7 @@ console.log('\n[M9] 2.2.0: materials and poses');
 {
   const MM = M.MitzMinis, base = LIB.goblin.ops;
   const strike = JSON.parse(JSON.stringify(base)).concat([['R', 0.03, 0.1, -0.4, 0.35, -0.7]]);
-  ok('the stamp is 2.2.0 or later', /^2\.(2|[3-9])\.\d+$/.test(M.MITZ_MINIS_VERSION), M.MITZ_MINIS_VERSION);
+  ok('the stamp is 2.2.0 or later', /^2\.([2-9]|\d\d)\.\d+$/.test(M.MITZ_MINIS_VERSION), M.MITZ_MINIS_VERSION);
   ok('eight materials', MM.MATERIALS.join() === 'metal,bone,stone,ooze,flesh,ember,spirit,wood');
   ok('a figure without one reads as flesh', MM.material('goblin') === 'flesh' && MM.material('no.such') === 'flesh');
   ok('a material outside the eight is refused', M.miniCheck('x', { material: 'jelly', ops: base }).some(e => /material "jelly"/.test(e)));
