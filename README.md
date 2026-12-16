@@ -40,11 +40,11 @@ On a touch screen, use the on-screen pad to move and turn. It also has Use, Sear
 
 | File | What it is |
 | --- | --- |
-| `index.html` | **The game.** Everything it needs is inside, including the adventure and the miniatures |
+| `index.html` | **The game.** It holds the adventure and the rules, and loads the files below |
 | `msdd_assets.js` | Wall textures. Optional: without it the walls are drawn as masonry |
 | `msdd_view3d.js`, `msdd_materials.js` | The 3D view (v6.0) and the materials and zones it draws with, all made in the browser. Optional: without them, or without WebGL 2, the view is drawn in 2D |
 | `motion.js`, `sound.js` | The fight animation and sound modules, shared with Hold the Line, a sister Mitz & Simz game. Optional |
-| `mitznsimz_minis.js` | The shared miniatures library. The game has a copy built in, and the tests check that the copy matches this file |
+| `mitznsimz_minis.js` | The shared miniatures library, which draws every hero and monster. **The game needs this file beside it** |
 | `sw.js`, `msdd.webmanifest`, `icon.svg`, `icon-*.png` | Offline play, and installing it as an app with its own icon |
 | `packs/` | The adventure as a standalone pack, for editing. `docs/pack_authoring.md` explains the format |
 | `tests/` | 32 headless test runners, and `run_gate.sh`, which runs them all |

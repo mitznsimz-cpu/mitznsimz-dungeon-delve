@@ -7,10 +7,12 @@
 // against a mock canvas, so a crash like 1.0.0's fireball cannot slip in.
 const fs = require('fs');
 const src = fs.readFileSync('./index.html', 'utf8');
+// the shared miniatures (MINI CORE) are a file of their own, loaded before the game's script
+const MINIS = fs.readFileSync('./mitznsimz_minis.js', 'utf8');
 
 function grab(tag) {
   const re = new RegExp('/\\* ==== ' + tag + ' START ==== \\*/([\\s\\S]*?)/\\* ==== ' + tag + ' END ==== \\*/');
-  const mm = src.match(re);
+  const mm = (tag==='MINI CORE'?MINIS:src).match(re);
   if (!mm) { console.error('FAIL: ' + tag + ' markers missing'); process.exit(1); }
   return mm[1];
 }

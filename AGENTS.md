@@ -26,7 +26,7 @@ This file is for every AI agent that works on this repo: Claude and OpenAI both.
   - `msdd_assets.js`: wall textures (CC0).
   - `msdd_workshop.js`: the floor editor.
   - `motion.js` and `sound.js`: the shared fight animation and sound modules.
-  - `mitznsimz_minis.js`: the shared miniatures library.
+  - `mitznsimz_minis.js`: the shared miniatures library. The page loads it before the game's own script, and can't run without it.
 - **New files:** add them to `ASSETS` in `sw.js`, or offline play breaks.
 
 ## Files shared with Hold the Line
@@ -34,7 +34,7 @@ The two games share code, and each shared file has one owner. Change a shared fi
 
 | File | Owner | Notes |
 | --- | --- | --- |
-| `mitznsimz_minis.js` (between `MINI CORE START` and `MINI CORE END`) | **Dungeon Delve** | The canonical copy is this repo's file. `index.html` embeds the same block word for word, and the gate checks they match. Hold the Line copies the core block and keeps its own adapter after `MINI CORE END`. Check the copies with `node tests/minis.test.js mitznsimz_minis.js path/to/delve/mitznsimz_minis.js` in Hold the Line. |
+| `mitznsimz_minis.js` (between `MINI CORE START` and `MINI CORE END`) | **Dungeon Delve** | The canonical copy is this repo's file, which `index.html` loads. There is no second copy in this repo. Hold the Line copies the core block and keeps its own adapter after `MINI CORE END`. Check the copies with `node tests/minis.test.js mitznsimz_minis.js path/to/delve/mitznsimz_minis.js` in Hold the Line. |
 | `msdd_materials.js` | **Dungeon Delve** | Hold the Line copies it unchanged. |
 | `motion.js`, `sound.js` | **Hold the Line** | Never edit them here; new versions are copied from Hold the Line. A change has to work in both games. |
 
