@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.11.0:** redrew the undead (skeleton, skeleton.archer, bone.knight, ghoul, wraith) with their 5 hurt poses, on `claude/minis-2.11.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names.
+- **The bear now has `face: "left"`,** which is how he was always drawn. Without it, he stood facing away from the party. Pete approved this too. The other 88 figures are unchanged.
+- Hold the Line's minis test passed on this library before merging.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.10.0:** redrew the goblin warband (hobgoblin, wolf.rider, goblin.archer, goblin.shaman, goblin.chief) with their 7 poses, on `claude/minis-2.10.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged. All five are already in the Delve, so players will see them here too.
 - **One test changed** in `tests/harness_minis.js`: "the stamp is 2.2.0 or later" only read one digit, so it refused 2.10.0. It now reads two, like the 2.4.0 and 2.5.0 checks beside it.
 - Hold the Line's minis test passed on this library before merging. It's now 1.3 MB of its 2 MB.
