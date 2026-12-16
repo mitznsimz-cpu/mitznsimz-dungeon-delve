@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.14.1:** took the mark off the colossus's chest, on `claude/colossus-mark`, at Pete's request. It closely matched the Odal rune, which Nazi units and neo-Nazi groups have used. It's now a plain, empty ring. **Never bring the old mark back.** The other 93 figures are unchanged.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.14.0:** redrew the villains (lich, vampire, necromancer, mage.renegade, priest.fallen) with their 6 poses, on `claude/minis-2.14.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
 - **The fallen priest's faith is made up:** a closed eye on a chipped, six-sided plate. The old figure had a bishop's hat, an upside-down cross and an incense burner. Don't bring those back.
 - Hold the Line's minis test passed on this library before merging.
