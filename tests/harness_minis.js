@@ -487,8 +487,10 @@ console.log('\n[M12] 2.5.0: Hold the Line\'s female heroes, and poses by where t
      !M.MINI_CLASSIC['ranger'] && !M.MINI_CLASSIC['bard']);
   ok('and still come back on request', (() => { const keep = ML['ranger.m']; const r = MM.useClassic('ranger'); const back = ML['ranger.m'] === M.MINI_CLASSIC['ranger.m'];
      ML['ranger.m'] = keep; M.miniClearCache(); return r && back; })());
-  ok('the brigand archer is still made from the Delve\'s ranger', ML['brigand.archer'] && ML['brigand.archer'].ops.length > ML['ranger.m'].ops.length - 1 &&
-     M.miniCheck('brigand.archer', ML['brigand.archer']).length === 0);
+  // 2.8.0 redrew the live ranger, so this looks at the Delve's own pair: the ranger's lines first, then the archer's
+  ok('the Delve\'s own brigand archer is still made from its own ranger', (() => { const r = M.MINI_CLASSIC['ranger.m'].ops, a = M.MINI_CLASSIC['brigand.archer'].ops;
+     return a.length > r.length && r.every((op, i) => JSON.stringify(op) === JSON.stringify(a[i])); })());
+  ok('and the brigand archer in play is sound', !!ML['brigand.archer'] && M.miniCheck('brigand.archer', ML['brigand.archer']).length === 0);
   ok('a woman of any of their classes gets her figure', ELEVEN.every(b => M.miniForHero({ class: b, sex: 'female' }, { name: b }) === b + '.f'),
      ELEVEN.map(b => M.miniForHero({ class: b, sex: 'female' }, { name: b })).join());
   ok('and a man his', ELEVEN.every(b => M.miniForHero({ class: b, sex: 'male' }, { name: b }) === b + '.m'));

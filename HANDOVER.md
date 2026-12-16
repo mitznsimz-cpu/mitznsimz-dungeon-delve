@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.8.0:** redrew the bard, ranger, sorcerer and cleric, men and women, with their 18 poses, on `claude/minis-2.8.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 86 figures are unchanged. The Delve has no classes for these yet, so they show in Hold the Line first.
+- **One test changed** in `tests/harness_minis.js`: the brigand archer check compared shape counts with the live ranger, which is now a much more detailed drawing. It's now two checks: the Delve's own (classic) archer still begins with its own ranger's shapes, and the archer in play passes the validator. The archer himself hasn't changed.
+- The library is now 1.1 MB of its 2 MB. Hold the Line gets the same core block next.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.7.0:** redrew the fighter, priest, rogue and wizard, men and women, with their 18 poses, on `claude/minis-2.7.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 86 figures are unchanged.
 - The Delve's first fighters, priests and wizards are kept in `MINI_CLASSIC`.
 - The two outdated comments about embedding are corrected. The library is now 939 KB of its 2 MB.
