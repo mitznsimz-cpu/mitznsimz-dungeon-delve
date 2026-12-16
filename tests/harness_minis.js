@@ -500,14 +500,14 @@ console.log('\n[M12] 2.5.0: Hold the Line\'s female heroes, and poses by where t
   ok('so Wren is drawn as a woman now', !!wren && M.miniForHero(wren, R) === 'rogue.f');
   // facing: a pose has the foe at +x whichever way the figure stands
   const flipsP = (id, want, pose) => draw(id, { want: want, pose: pose }).g.calls.some(c => c[0] === 'scale' && c[1] === -1);
-  ok('a left-facing monster turns to face the party', flipsP('wolf', 'right'));
-  ok('but its pose is not turned with it: hurt leans away from the party', !flipsP('wolf', 'right', 'hurt'));
+  ok('a left-facing monster turns to face the party', flipsP('bear', 'right'));
+  ok('but its pose is not turned with it: hurt leans away from the party', !flipsP('bear', 'right', 'hurt'));
   ok('the same for every left-facing figure with poses', own.filter(id => ML[id].face === 'left' && ML[id].poses).every(id =>
      Object.keys(ML[id].poses).every(p => !flipsP(id, 'right', p) && flipsP(id, 'left', p))));
   ok('a hero mid-move is mirrored toward the monsters on the left', flipsP('fighter.m', 'left', 'strike') && flipsP('rogue.f', 'left', 'hurt'));
   ok('the ranger too, though she stands facing left', !flipsP('ranger.m', 'left') && flipsP('ranger.m', 'left', 'strike'));
   ok('a monster mid-blow is not', !flipsP('goblin.chief', 'right', 'strike') && !flipsP('goblin', 'right', 'hurt'));
-  ok('a pose the figure lacks draws it plain, turned the plain way', !flipsP('colossus', 'right', 'hurt') && flipsP('wolf', 'right', 'cast'));
+  ok('a pose the figure lacks draws it plain, turned the plain way', !flipsP('colossus', 'right', 'hurt') && flipsP('bear', 'right', 'cast'));
 }
 
 console.log('\n' + (fail?'FAILED':'PASSED') + ' — '+pass+' passed, '+fail+' failed\n');
