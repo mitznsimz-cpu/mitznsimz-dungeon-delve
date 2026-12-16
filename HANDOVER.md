@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.10.0:** redrew the goblin warband (hobgoblin, wolf.rider, goblin.archer, goblin.shaman, goblin.chief) with their 7 poses, on `claude/minis-2.10.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged. All five are already in the Delve, so players will see them here too.
+- **One test changed** in `tests/harness_minis.js`: "the stamp is 2.2.0 or later" only read one digit, so it refused 2.10.0. It now reads two, like the 2.4.0 and 2.5.0 checks beside it.
+- Hold the Line's minis test passed on this library before merging. It's now 1.3 MB of its 2 MB.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.9.1:** one drawing changed, on `claude/minis-2.9.1`. The axe in barbarian.f's strike sits 0.03 further back, because it broke Hold the Line's margin at the edge of a posed canvas (its minis test caught it). **For next time:** run Hold the Line's `tests/minis.test.js` on a new library before merging it here.
 
 ### 2026-12-16 — Claude (collaboration)
