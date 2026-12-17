@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GkIZGuEs5TosC+bYfxRp1UM/BwS5pW8YyoGpDWn0TY4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-B4lz87mEbam8Pghz0BRYGOQVCnrPXK6VImlRt/yozso='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -4981,6 +4981,31 @@ function stageAction(input, add, hitAt, sound) {
   }
   return latest + 0.15;
 }
+
+/* A figure by the edge of the panel stays on it. A blow drives the one furthest
+   out, and leans it, past the edge, and a big one lost half of itself there.
+   x is where it stands, dx and rot what motion asks for, reach how far its
+   drawing goes from its feet (l, r and h, in pixels), w the panel's width.
+   Near the edge the blow moves it less, but never less than a third, and what
+   still hangs over is made up by shifting it in. */
+function stageKeepIn(x, dx, rot, reach, w) {
+  var l = reach.l, r = reach.r, h = reach.h, pad = 3, k = 1, lo, hi;
+  // the outline, roughly: full width to shoulder height, half of it at the top
+  var pts = [[-l, 0], [-l, -0.6 * h], [-0.5 * l, -h], [0.5 * r, -h], [r, -0.6 * h], [r, 0]];
+  function measure() {
+    var co = Math.cos(rot * k), si = Math.sin(rot * k);
+    lo = Infinity; hi = -Infinity;
+    pts.forEach(function (p) {
+      var px = x + dx * k + p[0] * co - p[1] * si;
+      lo = Math.min(lo, px); hi = Math.max(hi, px);
+    });
+  }
+  measure();
+  while ((lo < pad || hi > w - pad) && k > 0.34) { k = Math.max(0.33, k - 0.04); measure(); }
+  var shift = 0;
+  if (hi - lo <= w - 2 * pad) shift = lo < pad ? pad - lo : hi > w - pad ? w - pad - hi : 0;
+  return { dx: dx * k + shift, rot: rot * k };
+}
 /* ==== STAGE CORE END ==== */
 
 /* ==== TOWN CORE START ==== */
@@ -8916,20 +8941,26 @@ function drawFoes() {
 
   /* Record where a figure stands, then draw it wherever motion has it this
      frame: lunging, shaking, toppling. Returns what motion said, or null. */
-  function moved(key, x, ground, hgt, drawFn) {
+  function moved(key, x, ground, hgt, drawFn, id, maxW, want) {
     if (!staged) { drawFn(x, ground, null); return null; }
     var cell = STAGE.cell, sp = stageSprite(key);
     sp.lane = ground / cell; sp.sq = x / cell; sp.ht = hgt / cell; sp.rx = 0.3 * hgt / cell;
     STAGE.pos[key] = { lane: sp.lane, sq: sp.sq, ht: sp.ht * 0.95, rx: sp.rx };
     var e = STAGE.fxm.evaluate(sp, now);
     if (!(e.alpha > 0.005)) return e;                 // drifted, melted or swatted clean away
-    var gx = x + e.dx * cell, gy = ground + (e.dy - e.lift) * cell, pv = e.pivot * cell;
+    stagePose = stagePoseOf(sp, now);
+    // a figure by the edge stays on the panel, unless it is leaving the fight
+    var at = { dx: e.dx * cell, rot: e.rot };
+    if ((stagePose || at.dx || at.rot) && !sp.anims.some(function (a) { return STAGE_GONE[a.k]; })) {
+      var reach = figureReach(id, stagePose, hgt * 1.05, maxW, want);
+      if (reach) at = stageKeepIn(x, at.dx, at.rot, reach, c.w);
+    }
+    var gx = x + at.dx, gy = ground + (e.dy - e.lift) * cell, pv = e.pivot * cell;
     g.save();
-    g.translate(gx + pv, gy); g.rotate(e.rot); g.translate(-pv, 0);
+    g.translate(gx + pv, gy); g.rotate(at.rot); g.translate(-pv, 0);
     if (e.scale !== 1) g.scale(e.scale, e.scale);
     var br = stageBreath(key, now);
     if (br !== 1) g.scale(2 - br, br);                // v5.2: rise and settle, from the feet
-    stagePose = stagePoseOf(sp, now);
     drawFn(0, 0, e);
     stagePose = null;
     g.restore();
@@ -9032,7 +9063,7 @@ function drawFoes() {
                      m.ref, 'right', alive || felled ? 0 : -1, null, step * 1.15);
             g.globalAlpha = 1;
           }
-        });
+        }, miniForMonster(m.ref, MONSTERS[m.ref] || { art: m.art }), step * 1.15, 'right');
         if (hitNow && !staged) strikeMark(x, ground, hgt, step);
         if (m.bp > 0) bar(x, ground, step, m.bp / m.bpMax);
         // four in a row aimed at together left no room for the words, and the
@@ -9065,7 +9096,7 @@ function drawFoes() {
             drawHero(g, fx, fy, hgt * 1.05, m.class, woundState(m), heldLit, flashNow, m, pFelled);
             g.globalAlpha = 1;
           }
-        });
+        }, miniForHero(m, CLASSES[m.class]), 0, 'left');
         if (pHit && !staged) strikeMark(x, ground, hgt, step);
         if (m.bp > 0) bar(x, ground, step, m.bp / maxBP(m));
         // v4.9: the name is clipped to its slot, and TARGET only where it fits
@@ -13950,6 +13981,31 @@ function miniLook(finish, who) {
            shadow: hexMix(PAL.pitch, PAL.stone, 0.16) };
 }
 
+/* How many pixels one of a figure's own units comes to, at this height. */
+function figureScale(sc, figH, maxW) {
+  var bb = miniBounds(sc), hb = bb[3] - bb[1];
+  var shown = figH * Math.pow(hb * (sc.scale || 1) / MINI_REF_H, MINI_SCALE_EXP);
+  var u = shown / hb;
+  // and a wide one (a colossus, a horror, a wolf side-on) never spills into the next slot
+  if (maxW > 0 && (bb[2] - bb[0]) * u > maxW) u = maxW / (bb[2] - bb[0]);
+  return u;
+}
+
+/* How far a figure, or one of its poses, reaches from its feet, in pixels:
+   left, right and up. Null for one the library does not have. */
+var FIGURE_REACH = {};
+function figureReach(id, pose, figH, maxW, want) {
+  var key = miniId(id), sc = key && MINI_LIBRARY[key];
+  if (!sc || !(figH > 0)) return null;
+  var ops = pose && sc.poses && sc.poses[pose];
+  var bb = ops ? FIGURE_REACH[key + ' ' + pose] || (FIGURE_REACH[key + ' ' + pose] = miniBounds({ ops: ops, rx: sc.rx, size: sc.size }))
+               : miniBounds(sc);
+  var u = figureScale(sc, figH, maxW);
+  var flip = ops ? want === 'left' : want !== (sc.face === 'left' ? 'left' : 'right');
+  var l = Math.max(0, -bb[0]) * u, r = Math.max(0, bb[2]) * u;
+  return { l: flip ? r : l, r: flip ? l : r, h: Math.max(0, -bb[1]) * u };
+}
+
 /* Stand a drawn miniature on groundY, the bottom of its base on the line.
    figH is the height a man-sized figure should be — the same number a sprite
    render is given — so drawn and rendered figures stand at the same scale.
@@ -13962,11 +14018,7 @@ function drawFigure(g, id, cx, groundY, figH, opts) {
   // A goblin is smaller than a fighter and a colossus bigger, as on the table,
   // but not by the full ratio: a rat at true scale is a smudge, and renders
   // are always drawn the full height of their slot.
-  var bb = miniBounds(sc), hb = bb[3] - bb[1];
-  var shown = figH * Math.pow(hb * (sc.scale || 1) / MINI_REF_H, MINI_SCALE_EXP);
-  var u = shown / hb;
-  // and a wide one (a colossus, a horror, a wolf side-on) never spills into the next slot
-  if (opts.maxW > 0 && (bb[2] - bb[0]) * u > opts.maxW) u = opts.maxW / (bb[2] - bb[0]);
+  var bb = miniBounds(sc), u = figureScale(sc, figH, opts.maxW);
   var dpr = Math.min((typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1, 2);
   var need = u * dpr, tier = MINI_TIERS[MINI_TIERS.length - 1];
   for (var i = 0; i < MINI_TIERS.length; i++) if (MINI_TIERS[i] >= need) { tier = MINI_TIERS[i]; break; }

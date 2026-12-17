@@ -80,13 +80,13 @@ warband: hobgoblin, wolf rider, goblin archer, shaman and chief. Minis 2.11.0 re
 skeleton, skeleton archer, bone knight, ghoul and wraith. Minis 2.12.0 redrew the orc, orc raider,
 orc champion, brigand and brigand archer. Minis 2.13.0 redrew the wolf, warren hound,
 rat, spider and serpent, which now face right. Minis 2.14.0 redrew the lich, vampire,
-necromancer, renegade mage and fallen priest.
+necromancer, renegade mage and fallen priest. Minis 2.15.0 redrew the iron sentinel, gargoyle,
+clay golem, stone colossus and animated armour.
 The renders made from STL files are on the back burner until the original
 sculptors give permission: the game no longer ships them, the pack no longer
 names them, and they stay off. The machinery is still there, so an asset file
 that has renders can be looked at privately by adding `?figures=renders` to the
 address.
-Minis 2.15.0 redrew the sentinel, gargoyle, clay golem, colossus and animated armour.
 
 The local server is also how you'd test the PWA/offline behaviour later, so it's
 worth getting into the habit.
