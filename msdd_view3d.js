@@ -76,7 +76,7 @@
   Geo.prototype.count = function () { return this.v.length / 8; };
 
   var GEO_NAMES = ['wall', 'floor', 'water', 'embers', 'holy', 'antimagic', 'ice', 'rotten', 'ceil', 'prop', 'wood', 'iron',
-                   'flame', 'recess', 'bone', 'clay', 'chain', 'stem', 'cap', 'crystal', 'web', 'writ', 'glow', 'barrier', 'mist', 'pit', 'base', 'fountain', 'day', 'dayfloor', 'brass', 'gem', 'oak'];
+                   'flame', 'recess', 'bone', 'clay', 'chain', 'stem', 'cap', 'crystal', 'web', 'writ', 'glow', 'barrier', 'mist', 'pit', 'base', 'fountain', 'day', 'dayfloor', 'brass', 'gem', 'oak', 'cloth', 'trim', 'dressed'];
   var TERR_GEO = { water: 'water', embers: 'embers', holy: 'holy', antimagic: 'antimagic', ice: 'ice', rotten: 'rotten' };
 
   /* Build a floor. zone: an entry of MSDDMat.ZONES. hooks: what the game knows.
@@ -120,7 +120,8 @@
       if (ft && ft.type === 'stairsUp') shaft(G, x, y, 1.3);                          // and up into one
       else G.ceil.quad([x0, H, z0], [x1, H, z0], [x1, H, z1], [x0, H, z1], [0, -1, 0]);
 
-      var walls = [];
+      var walls = [], archTurn = root.MSDDFittings ? archAt(x, y, wall, ft, t) : null;
+      if (archTurn != null) fitting(G, out, 'rib', x, y, archTurn);
       for (var d = 0; d < 4; d++) {
         if (!wall(x, y, d)) continue;
         walls.push(d);
@@ -157,6 +158,11 @@
           out.lamps.push([tx - FWD[d][0] * 0.08, 0.66, tz - FWD[d][1] * 0.08]);
         }
         if (dress === 'chain') hangChains(G.chain, x, y, d, H, R);
+        // something on about a quarter of the plain walls; a hole only where there is rock behind it
+        if (root.MSDDFittings && archTurn == null && !ft && !torch && !dress && !feat && hash(x, y, d, 62) < 0.26) {
+          var piece = ONWALL[Math.floor(hash(x, y, d, 63) * ONWALL.length)];
+          fitting(G, out, (piece === 'fallen' || piece === 'arch') && !behindRock ? 'ring' : piece, x, y, WALLTURN[d], { i: Math.floor(hash(x, y, d, 61) * 1000) });
+        }
       }
       // cobwebs in a corner: where the game dresses a wall with a web, or the zone asks for them
       var wantWeb = walls.some(function (d2) { return hooks.dressing && hooks.dressing(x, y, d2) === 'web'; }) ||
@@ -323,7 +329,7 @@
 
   /* The features of a square, as the game says they stand. */
   /* The furniture's kit (msdd_furniture.js): shapes in a piece's own space, turned and put in place. */
-  var KITMATS = { wood: 'wood', prop: 'prop', iron: 'iron', chain: 'chain', brass: 'brass', bone: 'bone', clay: 'clay', recess: 'recess', glow: 'glow', crystal: 'gem', oak: 'oak', step: 'step' };
+  var KITMATS = { wood: 'wood', prop: 'prop', iron: 'iron', chain: 'chain', brass: 'brass', bone: 'bone', clay: 'clay', recess: 'recess', glow: 'glow', crystal: 'gem', oak: 'oak', step: 'step', wall: 'wall', cloth: 'cloth', trim: 'trim', dressed: 'dressed' };
   function kitFor(G, x, z, turn, flames) {
     var c = Math.cos(turn), s = Math.sin(turn);
     var put = function (mat, fn) {
@@ -338,6 +344,25 @@
       flame: function (a, b, cc, size) { if (flames) flames.push([x + a * c + cc * s, b, z - a * s + cc * c, size || 1]); }
     };
   }
+  /* Things on walls and doors (msdd_fittings.js). One that fails is left out. */
+  var ONWALL = ['banner', 'shelf', 'rack', 'arch', 'fallen', 'ring'], WALLTURN = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+  function fitting(G, out, name, x, z, turn, state) {
+    var M = root.MSDDFittings, parts = {}, flames = []; if (!M || !M[name]) return false;
+    Object.keys(KITMATS).forEach(function (m) { parts[KITMATS[m]] = new Geo(); });
+    try { M[name](kitFor(parts, x, z, turn, flames), state || {}); } catch (e) { return false; }
+    Object.keys(parts).forEach(function (m) { if (m !== 'step') parts[m].v.forEach(function (n) { G[m].v.push(n); }); });
+    flames.forEach(function (f) { out.flames.push(f); });
+    return true;
+  }
+  /* An arch stands in every other square of a passage. It stands there whatever is hidden in the square: a gap in the
+     row would give a trap away. Only what anyone can see from the passage keeps it out. */
+  var NOARCH = { door: 1, secretDoor: 1, portcullis: 1, barrier: 1, stairsUp: 1, stairsDown: 1, exit: 1, chest: 1, altar: 1, shrine: 1, staff: 1, fountain: 1, campsite: 1, teleporter: 1, statue: 1, lever: 1 };
+  function archAt(x, y, wall, ft, terr) {
+    if ((x + y) % 2 || (ft && NOARCH[ft.type]) || terr === 'pillars' || terr === 'chasm' || terr === 'bridge' || terr === 'web') return null;
+    var n = wall(x, y, 0), e = wall(x, y, 1), s = wall(x, y, 2), w = wall(x, y, 3);
+    return e && w && !n && !s ? 0 : n && s && !e && !w ? Math.PI / 2 : null;
+  }
+
   /* The way in to each square: the first step back along the shortest way to where the floor begins. */
   function waysIn(F) {
     var W = F.w, Hh = F.h, way = {}, e = F.entry || [0, 0], q = [[e[0], e[1]]]; way[e[0] + ',' + e[1]] = -1;
@@ -395,6 +420,11 @@
         leaf.face([b[0], 0, b[1]], [a[0], 0, a[1]], [a[0], top, a[1]], [b[0], top, b[1]], [-n[0], 0, -n[2]], [0, 0, 1, 0, 1, 1, 0, 1]);
         [1, -1].forEach(function (sg) { G.iron.box(x + (ns ? 0.2 : n[0] * 0.012 * sg), 0.45, y + (ns ? n[2] * 0.012 * sg : 0.2), ns ? 0.05 : 0.02, 0.05, ns ? 0.02 : 0.05); });
       }
+      // a found secret door stays plain: it was made to look like wall
+      if (t === 'door') [0, Math.PI].forEach(function (half) {
+        fitting(G, out, 'doorFrame', x, y, (ns ? 0 : Math.PI / 2) + half, {});
+        if (st !== 'open') fitting(G, out, 'doorFace', x, y, (ns ? 0 : Math.PI / 2) + half, { locked: !!ft.locked });
+      });
       out.doors.push({ key: key, geo: leaf, secret: t === 'secretDoor', locked: !!ft.locked });
     } else if (t === 'portcullis') {
       var up = hooks.gateOpen ? hooks.gateOpen(key, ft) : false, lift = up ? 0.78 : 0;
@@ -634,6 +664,12 @@
         var x = 30 + k * 50 + rnd() * 8, y = 40 + line * 75 + rnd() * 6; g.beginPath(); g.moveTo(x, y);
         for (var st = 0; st < 3; st++) g.lineTo(x + (rnd() - 0.3) * 34, y + rnd() * 46); g.stroke();
       }
+    });
+    var grainTex = mk(128, 128, function (g) {                 // plain cut stone: a fine grain, no joints
+      var a = 11, rnd = function () { a = (a * 16807) % 2147483647; return a / 2147483647; }, i;
+      g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, 128, 128);
+      for (i = 0; i < 2600; i++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '20,16,12,' : '255,250,240,') + (0.05 + rnd() * 0.13).toFixed(3) + ')'; g.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 3, 1 + rnd() * 2); }
+      for (i = 0; i < 26; i++) { g.fillStyle = 'rgba(10,8,6,' + (0.08 + rnd() * 0.12).toFixed(3) + ')'; g.beginPath(); g.ellipse(rnd() * 128, rnd() * 128, 1 + rnd() * 4, 1 + rnd() * 2, rnd() * 3, 0, 7); g.fill(); }
     });
     var mistTex = mk(128, 128, function (g) {
       var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(200,198,190,0.55)'); gr.addColorStop(1, 'rgba(200,198,190,0)');
@@ -913,7 +949,11 @@
         var emitC = Z.cover.emit !== '#000000' ? Z.cover.emit : Z.lamp;
         flat('iron', '#3a3836', null, 0.5); flat('chain', '#3a3836', null, 0.6); flat('brass', '#8a6428', null, 1.0);
         flat('gem', '#2a2438', lin(Z.cover.emit !== '#000000' ? Z.cover.emit : '#4a9cf0', 0.8 + (calm ? 0 : 0.1 * Math.sin(s * 1.7))), 1.6);   // the zone's magic, or blue
-        if (meshes.oak) { gl.bindTexture(gl.TEXTURE_2D, mats.wood ? mats.wood.tex : whiteTex); gl.uniform1f(Q.uAlpha, 0); gl.uniform3fv(Q.uTint, lin('#7a5532')); gl.uniform3f(Q.uEmit, 0, 0, 0); gl.uniform1f(Q.uSpec, 0.15); meshes.oak.draw(); } flat('recess', '#000000');
+var plain = function (name, tex, tint, spec) {
+          if (!meshes[name]) return; gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1f(Q.uAlpha, 0); gl.uniform3fv(Q.uTint, tint); gl.uniform3f(Q.uEmit, 0, 0, 0); gl.uniform1f(Q.uSpec, spec); meshes[name].draw();
+        };
+        plain('oak', mats.wood ? mats.wood.tex : whiteTex, lin('#7a5532'), 0.15); plain('dressed', grainTex, lin(Z.stone[1], 1.25), 0.12);
+        flat('cloth', '#7c1a20', null, 0.05); flat('trim', '#b08a3c', null, 0.2);
         flat('flame', '#000000', lin(Z.lamp, 0.9 * flick));
         flat('bone', '#d9ccad', null, 0.2); flat('clay', '#8a5a3a', null, 0.15); flat('stem', '#d8d0c0');
         flat('cap', '#20302c', lin(emitC, 1.2), 0.3); flat('crystal', '#5a3a8a', lin(emitC, 1.4), 1.0);
@@ -1044,5 +1084,5 @@
     }
   };
 
-  root.MSDD3D = { frontOf: frontOf, waysIn: waysIn, backdrop: backdrop, supported: supported, create: create, plan: plan, zoneFor: zoneFor, Geo: Geo, GEO_NAMES: GEO_NAMES };
+  root.MSDD3D = { archAt: archAt, frontOf: frontOf, waysIn: waysIn, backdrop: backdrop, supported: supported, create: create, plan: plan, zoneFor: zoneFor, Geo: Geo, GEO_NAMES: GEO_NAMES };
 })(typeof window !== 'undefined' ? window : this);

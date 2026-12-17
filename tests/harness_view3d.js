@@ -233,5 +233,30 @@ console.log('\n[V12] the corridor\'s furniture');
   FLOORS.forEach(f => { const P = V.plan(G.packFloor(f.id), M.ZONES[f.zone] || M.ZONES.damp, {}); ok(f.id + ': the whole floor builds with it', Object.values(P.geo).every(g => g.v.every(Number.isFinite))); });
 }
 
+console.log('\n[V13] things on the walls and doors, and no clues');
+{
+  // a straight passage of nine squares, running east, with whatever you put in it
+  const lane = (features, hooks, terrain) => { const w = 11, h = 3, cells = new Array(w * h).fill(31); for (let x = 1; x <= 9; x++) cells[w + x] = 1 | 4 | (x === 1 ? 8 : 0) | (x === 9 ? 2 : 0);
+    return V.plan({ id: 'lane', w, h, cells, entry: [1, 1], features: features || {}, terrain: terrain || {} }, M.ZONES.damp, Object.assign({ torch: () => false }, hooks || {})); };
+  const shape = P => Object.keys(P.geo).map(k => k + ':' + P.geo[k].v.map(n => n.toFixed(4)).join(',')).join('|') + '|' + JSON.stringify(P.flames), count = P => Object.values(P.geo).reduce((a, g) => a + g.count(), 0);
+  const bare = lane(); require('../msdd_fittings.js'); const F = global.MSDDFittings, full = lane();
+  ok('loaded before the view, and kept for playing offline', src.indexOf('msdd_fittings.js') > 0 && src.indexOf('msdd_fittings.js') < src.indexOf('src="msdd_view3d.js"') && /'\.\/msdd_fittings\.js'/.test(fs.readFileSync('./sw.js', 'utf8')));
+  ok('every piece is there', ['doorFrame', 'doorFace', 'banner', 'shelf', 'rack', 'arch', 'fallen', 'ring', 'rib'].every(n => typeof F[n] === 'function'));
+  ok('a passage has arches', full.geo.dressed.count() > 0 && bare.geo.dressed.count() === 0);
+  const wall = (x, y, d) => d === 0 || d === 2, arch = (x, ft, t) => V.archAt(x, 1, wall, ft, t);
+  ok('in every other square, across the way you walk', arch(3) === Math.PI / 2 && arch(4) === null && V.archAt(3, 1, (x, y, d) => d === 1 || d === 3) === 0);
+  ok('not in a room, nor at a corner', V.archAt(3, 1, () => false) === null && V.archAt(3, 1, (x, y, d) => d === 0 || d === 1) === null);
+  ['trap', 'pit', 'spinner', 'event', 'textTrigger', 'illusion', 'plate', 'monster', 'remains'].forEach(t => ok('an arch stands over a ' + t + ' as over an empty square', arch(3, { type: t }) === arch(3)));
+  // (barrels and the like have always kept off squares with something in them; what is new must not add a clue)
+  ok('so a hidden trap changes nothing about the arches', [3, 4, 5, 6].every(x => { const P = lane({ [x + ',1']: { type: 'trap' } }, { trapShown: () => false }); return P.geo.dressed.v.length >= 8 && JSON.stringify(V.archAt(x, 1, wall, { type: 'trap' })) === JSON.stringify(V.archAt(x, 1, wall)); }));
+  const secret = st => lane({ '5,1': { type: 'secretDoor' } }, { door: () => st });
+  ok('a secret door wears no frame, hinges or lock, hidden or found', ['hidden', 'shut', 'open'].every(st => { const keep = { f: F.doorFrame, g: F.doorFace }; let n = 0; F.doorFrame = F.doorFace = () => { n++; }; secret(st); F.doorFrame = keep.f; F.doorFace = keep.g; return n === 0; }));
+  const doors = (ft, st) => { const keep = { f: F.doorFrame, g: F.doorFace }, seen = []; F.doorFrame = () => seen.push('frame'); F.doorFace = (k, s) => seen.push(s.locked ? 'locked' : 'plain'); lane({ '5,1': ft }, { door: () => st }); F.doorFrame = keep.f; F.doorFace = keep.g; return seen.join(); };
+  ok('a door is dressed on both sides', doors({ type: 'door' }, 'shut') === 'frame,plain,frame,plain'); ok('a locked one shows it', doors({ type: 'door', locked: true }, 'shut') === 'frame,locked,frame,locked'); ok('an open one keeps its frame only', doors({ type: 'door' }, 'open') === 'frame,frame');
+  const keep = F.rib; F.rib = () => { throw new Error('x'); }; ok('a piece that fails is left out, and the rest stands', lane().geo.wall.count() === bare.geo.wall.count()); F.rib = keep;
+  FLOORS.forEach(f => { const P = V.plan(G.packFloor(f.id), M.ZONES[f.zone] || M.ZONES.damp, {}), again = V.plan(G.packFloor(f.id), M.ZONES[f.zone] || M.ZONES.damp, {}); ok(f.id + ': builds, every point a number, the same each time', Object.values(P.geo).every(g => g.v.every(Number.isFinite)) && shape(P) === shape(again)); ok(f.id + ': under 150,000 triangles', count(P) / 3 < 150000, Math.round(count(P) / 3)); });
+  ok('nothing random', !/Math\.random|Date\.now/.test(fs.readFileSync('./msdd_fittings.js', 'utf8')));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

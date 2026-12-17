@@ -23,6 +23,7 @@ This file is for every AI agent that works on this repo: Claude and OpenAI both.
 - **The other files:**
   - `msdd_view3d.js`: the 3D view.
   - `msdd_relief.js`: the minis' depth and shine in it.
+  - `msdd_fittings.js`: what's on its walls and doors, and the arches.
   - `msdd_furniture.js`: its chest, teleporter, staff, altar, shrine, lever and stairs.
   - `msdd_materials.js`: its shader-made materials and zones.
   - `msdd_assets.js`: wall textures (CC0).
