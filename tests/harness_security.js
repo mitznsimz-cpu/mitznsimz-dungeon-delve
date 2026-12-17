@@ -54,7 +54,7 @@ ok('one script is written in the page; the rest are files', CSP.inlineHashes(src
 console.log('\n[S2] nothing runs text as code');
 const game = src.replace(/\/\* ==== BUNDLED PACK START ==== \*\/[\s\S]*?\/\* ==== BUNDLED PACK END ==== \*\//, '');
 const files = { 'index.html': game, 'msdd_workshop.js': ws };
-['msdd_view3d.js', 'msdd_relief.js', 'msdd_furniture.js', 'msdd_fittings.js', 'msdd_portraits.js', 'msdd_scenes.js', 'msdd_materials.js', 'mitznsimz_minis.js', 'motion.js', 'sound.js', 'sw.js'].forEach(f => { files[f] = fs.readFileSync(f, 'utf8'); });
+['msdd_view3d.js', 'msdd_relief.js', 'msdd_furniture.js', 'msdd_fittings.js', 'msdd_portraits.js', 'msdd_scenes.js', 'msdd_finds.js', 'msdd_materials.js', 'mitznsimz_minis.js', 'motion.js', 'sound.js', 'sw.js'].forEach(f => { files[f] = fs.readFileSync(f, 'utf8'); });
 const bad = [];
 Object.keys(files).forEach(f => {
   const t = files[f];

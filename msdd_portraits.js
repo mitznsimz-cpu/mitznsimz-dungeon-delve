@@ -37,29 +37,36 @@
     });
     return p.c;
   }
-  // a wide picture from msdd_scenes.js, above the element called beforeId. cat: the shop or temple is kept by Simz or Mitz
+  // a wide picture from msdd_scenes.js or msdd_finds.js, above the element called beforeId. cat: the shop or temple is kept by
+  // Simz or Mitz. figure: the mini in it, for a merchant
   var SHOWN = {};
-  function scene(name, beforeId, cat) {
+  function scene(name, beforeId, cat, figure) {
     var at = document.getElementById(beforeId), host = at && at.parentNode, w = host ? host.clientWidth : 0;
-    if (!(w > 0) || typeof DelveScenes === 'undefined' || !DelveScenes[name]) return;
-    var key = [name, w, root.innerHeight, !!cat].join('|'), old = host.querySelector('canvas.scene');
+    var paint = (typeof DelveScenes !== 'undefined' && DelveScenes[name]) || (typeof DelveFinds !== 'undefined' && DelveFinds[name]);
+    if (!(w > 0) || !paint) return;
+    var key = [name, w, root.innerHeight, !!cat, figure || ''].join('|'), old = host.querySelector('canvas.scene');
     if (old && old.getAttribute('data-scene') === key) return;
-    var h = Math.round(Math.min(root.innerHeight * 0.42, w * (w < 500 ? 0.46 : 0.32))), p = canvas(w, h), a = 11;
+    var h = Math.round(Math.min(root.innerHeight * 0.42, w * (w < 500 ? 0.46 : w < 600 ? 0.36 : 0.32))), p = canvas(w, h), a = 11;
     var rnd = function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     var mini = function (id, x, foot, height, o) {
       var sc = MINI_LIBRARY[miniId(id)], left = sc && sc.face === 'left', flip = !!(o && o.flip);
       return !!sc && drawFigure(p.g, id, x, foot, height * 1.16, { kind: (o && o.faction) || sc.faction, lamp: true, pose: o && o.pose, want: left !== flip ? 'left' : 'right' });
     };
-    DelveScenes[name](p.g, { W: w, H: h, rnd: rnd, mini: mini, cat: !!cat });
+    paint(p.g, { W: w, H: h, rnd: rnd, mini: mini, cat: !!cat, figure: figure });
     p.c.className = 'scene'; p.c.setAttribute('data-scene', key); p.c.style.margin = '0 0 12px';
     if (old) host.removeChild(old);
-    host.insertBefore(p.c, at); SHOWN[beforeId] = [name, beforeId, cat];
+    host.insertBefore(p.c, at); SHOWN[beforeId] = [name, beforeId, cat, figure];
   }
   var later = 0;                                   // a turned phone or a new window size: the pictures on show are made again
   if (root.addEventListener) root.addEventListener('resize', function () { clearTimeout(later); later = setTimeout(function () { Object.keys(SHOWN).forEach(function (k) { tryIt(function () { scene.apply(null, SHOWN[k]); }); }); }, 200); });
   function tryIt(fn) { try { fn(); } catch (e) { /* the screen stands without its picture */ } }
   function fresh(host) { var old = host && host.querySelector('canvas.portrait'); if (old) old.parentNode.removeChild(old); return host; }
   root.MSDDPortraits = {
+    // a find's picture, above its title; none: whatever the last one left is taken down
+    find: function (pic) {
+      tryIt(function () { var at = document.getElementById('evtTitle'), old = at.parentNode.querySelector('canvas.scene'); if (old) old.parentNode.removeChild(old); delete SHOWN.evtTitle; });
+      if (pic) tryIt(function () { scene(pic.name, 'evtTitle', false, pic.figure); });
+    },
     scene: function (name, beforeId, cat) { tryIt(function () { scene(name, beforeId, cat); }); },
     // picking a party: each card's mini follows the class, variant and sex chosen
     slot: function (card, s) { tryIt(function () {
