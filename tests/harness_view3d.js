@@ -192,5 +192,17 @@ console.log('\n[V10] one base under each mini');
   if (L) ok('and every side has those colours', ['hero', 'monster', 'neutral'].every(k => /^#/.test(L.FACTIONS[k].top0) && /^#/.test(L.FACTIONS[k].rim)));
 }
 
+console.log('\n[V11] the minis have depth');
+{
+  const v3 = fs.readFileSync('./msdd_view3d.js', 'utf8'), rl = fs.readFileSync('./msdd_relief.js', 'utf8');
+  ok('the relief is loaded before the view, and kept for playing offline', src.indexOf('msdd_relief.js') > 0 && src.indexOf('msdd_relief.js') < src.indexOf('src="msdd_view3d.js"') && /'\.\/msdd_relief\.js'/.test(fs.readFileSync('./sw.js', 'utf8')));
+  ok('without it, or if it fails, the view makes its own', /if \(root\.MSDDRelief\) try \{/.test(v3) && /catch \(e\) \{ made = null; \}/.test(v3) && /made = made \|\| \{ normal: reliefOf\(c\), colour: c/.test(v3));
+  ok('it gives the three things the view asks for', /normal:normalOf/.test(rl) && /colour:colourOf/.test(rl) && /spec:\{/.test(rl));
+  const mats = ['flesh', 'metal', 'bone', 'stone', 'wood', 'ooze', 'spirit', 'ember', 'cloth'];
+  ok('every material has its own shine', mats.every(m => new RegExp('\\b' + m + ': \\[\\d+,').test(rl)));
+  ok('nothing random, and no figure is a special case', !/Math\.random|Date\.now/.test(rl) && !/goblin|fighter|troll|colossus|ballista/.test(rl));
+  ok('outlines and the card\'s edge do not shine', /uGloss\.y \* \(1\.0 - uEdge\) \* min\(1\.0, dot\(base/.test(v3));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

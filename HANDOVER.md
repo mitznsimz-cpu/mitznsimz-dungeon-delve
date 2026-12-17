@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **The corridor's minis look three-dimensional,** on `claude/relief`. Pete approved it. OpenAI wrote the new `msdd_relief.js` and Claude tuned it: depth part by part from a figure's own shapes, less painted light, and a shine for each material. `miniFor()` uses it, and falls back to the old `reliefOf()` without it.
+- **The minis' shader:** less fill light, so the torch side and the dark side differ; a shine per figure (`uGloss`); outlines and the card's edge don't shine. New tests: [V11]. Fights, the 2D view and Hold the Line are unchanged.
+- To try other settings, use the lighting lab in the collaboration repo.
+
+### 2026-12-17 — Claude (collaboration)
 - **One base under each mini in the corridor,** on `claude/one-base`. Pete approved it. The card used to include the drawn base, hovering over a smaller 3D one. `miniFor()` in `msdd_view3d.js` now draws the card with `base: false`, and the 3D base is as wide as the figure's own `rx`, with its side's colours and rim (gold for a boss). The lowest foot sits on it. New tests: [V10] in `tests/harness_view3d.js`.
 
 ### 2026-12-17 — Claude (collaboration)

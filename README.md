@@ -43,6 +43,7 @@ On a touch screen, use the on-screen pad to move and turn. It also has Use, Sear
 | --- | --- |
 | `index.html` | **The game.** It holds the adventure and the rules, and loads the files below |
 | `msdd_assets.js` | Wall textures. Optional: without it the walls are drawn as masonry |
+| `msdd_relief.js` | The minis' depth in the 3D view: each part of a figure gets its own roundness, and metal shines. Optional |
 | `msdd_view3d.js`, `msdd_materials.js` | The 3D view (v6.0) and the materials and zones it draws with, all made in the browser. Optional: without them, or without WebGL 2, the view is drawn in 2D |
 | `motion.js`, `sound.js` | The fight animation and sound modules, shared with Hold the Line, a sister Mitz & Simz game. Optional |
 | `mitznsimz_minis.js` | The shared miniatures library, which draws every hero and monster. **The game needs this file beside it** |
