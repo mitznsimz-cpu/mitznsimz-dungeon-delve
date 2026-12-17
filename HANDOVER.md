@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Pictures for five finds,** on `claude/finds`: fountain, altar, statue, old camp and merchant, in the new `msdd_finds.js`. OpenAI drew them, Claude tuned the light, and Pete approved them. The prisoner and the dead delver are being redrawn, and have words only until then.
+- **A picture shows only with the words it was drawn for.** `neutralEvent()` gives a find `pic` when its text is the game's own. Ashkeld's altar is yellowed bone and its statue holds a book, so they have none. A merchant always has one: whoever stands in the corridor.
+- A picture must never hint at what a find does next. Rules and saves are unchanged.
+
+### 2026-12-17 — Claude (collaboration)
 - **Pictures on the first screen and in the town,** on `claude/scenes`: the ruined tower, Mitz's temple and Simz's shop, in the new `msdd_scenes.js`. OpenAI drew them, Claude tuned the light, and Pete approved them. `MSDDPortraits.scene()` puts them up, and makes them again if the window changes size. Optional, like the rest.
 - **The cats appear only where they're the keepers:** an adventure with its own keeper gets the room without a cat.
 - **The party screen on phones:** the "For testing" buttons were part of the pinned row and hid half the screen. They now sit below it and scroll with the page. New tests in [V15].
