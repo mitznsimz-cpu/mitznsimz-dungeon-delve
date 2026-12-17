@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis 2.18.0:** redrew the swamp creatures (lizardfolk, frog, crab, leech, drowned) with their 5 hurt poses, on `claude/minis-2.18.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
+- Hold the Line's minis test passed on this library before merging.
+
+### 2026-12-17 — Claude (collaboration)
 - **The red dragon wears its `breath` pose when it breathes fire,** on `claude/dragon-breath`, with Pete's go-ahead. The Delve never used that pose before. `stageTurn()` adds a bare pose cue for a ranged fire attack by a monster that isn't a caster, and `stagePoseOf()` reads it. `motion.js` is unchanged. New test: motion [MO11].
 
 ### 2026-12-17 — Claude (collaboration)
