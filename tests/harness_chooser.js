@@ -189,7 +189,8 @@ const coreKb = kb(fs.readFileSync('./mitznsimz_minis.js', 'utf8'));
 // dressed stone) add about 60 kb, so the budget goes from 700 to 760; the
 // whole file stays well under the roadmap's 2 MB
 // v6.1 (the run record, the phone layout, the delve setup panel) adds about 15 kb: 760 to 790
-ok('the game file is much smaller than it was, not counting the shared minis', kb(src) < 790, kb(src) + ' kb');
+// the corridor behind a fight adds 2 kb here (the rest is in msdd_view3d.js), and 789 were in use: 790 to 795
+ok('the game file is much smaller than it was, not counting the shared minis', kb(src) < 795, kb(src) + ' kb');
 ok('and the whole file stays under 2 MB', kb(src) < 2048, kb(src) + ' kb');
 ok('and the shared minis keep to their own budget', coreKb < 2048, coreKb + ' kb');
 // v4.9: with the renders out, the asset file is the textures alone (about 128 kb)
