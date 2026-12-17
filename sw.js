@@ -15,6 +15,7 @@ const ASSETS = [
   './msdd_fittings.js',        // things on its walls and doors; without it they are plain
   './msdd_furniture.js',       // the corridor's chest, staff, stairs and so on; without it plain ones are drawn
   './msdd_view3d.js',          // v6.0: the 3D view; without it the view is drawn in 2D
+  './msdd_portraits.js',      // the party's minis on the other screens; without it they have words only
   './msdd_workshop.js',        // v7.0: the Workshop, the floor editor
   './motion.js',               // the shared motion module; without it fights are still
   './sound.js',                // the shared sound module; without it fights are silent

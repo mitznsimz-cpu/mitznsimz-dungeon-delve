@@ -328,7 +328,7 @@
      figure is turned (a mirrored one is lit from its other side first). The base is drawn as it always was.
      spr: the library's own sprite; look: its options; MM: the library. Gives a sprite to draw instead, or spr itself if
      anything fails. The first time a figure is drawn plain, its poses are made ready in the gaps, one at a time. */
-  var LIT = {}, LIT_N = 0, LIT_MAX = 90, WAIT = [], waiting = 0;
+  var LIT = {}, LIT_N = 0, LIT_MAX = 90, WAIT = [], WARM = {}, waiting = 0;
   function unit3(x, y, z) { var l = Math.sqrt(x * x + y * y + z * z); return [x / l, y / l, z / l]; }
   function tintOf(look) {                       // '#rrggbb' or 'rgb(r, g, b)': the game's own colours come as either
     var t = String(look.tint || ''), m = /^#(..)(..)(..)$/.exec(t), c = m ? m.slice(1).map(function (x) { return parseInt(x, 16); }) : (t.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
@@ -360,7 +360,7 @@
   function lit(spr, look, flip, MM) {
     var key = keyOf(spr.id, spr.tier, spr.pose, look, flip);
     if (LIT[key] === undefined) {
-      if (LIT_N >= LIT_MAX) { LIT = {}; LIT_N = 0; }
+      if (LIT_N >= LIT_MAX) { LIT = {}; LIT_N = 0; WARM = {}; }
       try { LIT[key] = bake(spr, look, flip, MM); } catch (e) { LIT[key] = null; }
       LIT_N++;
     }
@@ -372,7 +372,8 @@
     if (WAIT.length) waiting = setTimeout(nextPose, 60);
   }
   root.MSDDRelief.light = function (spr, look, flip, MM) {
-    var first = !spr.pose && LIT[keyOf(spr.id, spr.tier, null, look, flip)] === undefined, out = lit(spr, look, flip, MM);
+    var key = keyOf(spr.id, spr.tier, null, look, flip), first = !spr.pose && !look.still && !WARM[key], out = lit(spr, look, flip, MM);   // still: it won't move, so it needs no poses
+    if (first) WARM[key] = 1;
     if (first) Object.keys(MM.library[spr.id].poses || {}).forEach(function (p) {
       // a pose is sculpted with its foe on the right, so it is mirrored for one on the left, whichever way the plain figure looks
       WAIT.push(function () { var lk = Object.assign({}, look, { pose: p }), s = MM.sprite(spr.id, spr.tier, lk); if (s && s.pose) lit(s, lk, look.foeLeft, MM); });
