@@ -402,7 +402,8 @@ console.log('\n[M10] 2.3.0: Hold the Line\'s material map');
     "skeleton":"bone","skeleton.archer":"bone","bone.titan":"bone","lich":"bone",
     "gargoyle":"stone","golem.clay":"stone","colossus":"stone","font.holy":"stone","oil.flask":"stone",
     "gloom":"ooze","ooze.cube":"ooze","leech":"ooze","grub":"ooze","ember":"ember","dragon.red":"ember",
-    "wraith":"spirit","wisp":"spirit","shade":"spirit","barricade":"wood","ballista":"wood"};
+    "wraith":"spirit","wisp":"spirit","shade":"spirit","barricade":"wood","ballista":"wood",
+    "pillar":"stone","trap.spring":"metal","bearings":"metal"};   // 2.22.0: scenery
   const off = Object.keys(MAP).filter(id => MM.material(id) !== MAP[id]);
   ok('all thirty figures are made of what Hold the Line says', off.length === 0, off.join());
   const DELVE = { 'mummy': 'flesh', 'crab': 'bone', 'frog': 'flesh', 'drowned': 'flesh', 'armour.animated': 'metal',
@@ -436,8 +437,8 @@ console.log('\n[M11] 2.4.0: Hold the Line\'s poses');
   const count24 = posed24.reduce((a, id) => a + Object.keys(ML[id].poses).filter(p => !(NEW25[id] || []).includes(p)).length, 0);
   ok('103 poses on 80 figures, as handed over', posed24.length === 80 && count24 === 103, posed24.length + ' / ' + count24);
   // (the proxy, Hold the Line's stand-in for an unknown figure, has none either)
-  ok('every figure leans back in hurt but the colossus, the horror and the proxy',
-     own.filter(id => !(ML[id].poses && ML[id].poses.hurt)).sort().join() === 'colossus,horror,proxy',
+  ok('every figure leans back in hurt but the colossus, the horror, the proxy and the scenery',
+     own.filter(id => !(ML[id].poses && ML[id].poses.hurt)).sort().join() === 'bearings,colossus,horror,pillar,proxy,trap.spring',
      own.filter(id => !(ML[id].poses && ML[id].poses.hurt)).join());
   ok('every pose of every figure passes the checker', posed.every(id => M.miniCheck(id, ML[id]).length === 0),
      posed.filter(id => M.miniCheck(id, ML[id]).length).join());
@@ -470,8 +471,13 @@ console.log('\n[M12] 2.5.0: Hold the Line\'s female heroes, and poses by where t
   const count = posed.reduce((a, id) => a + Object.keys(ML[id].poses).length, 0);
   const ELEVEN = ['barbarian', 'bard', 'cleric', 'druid', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'tinker', 'warlock'];
   ok('the stamp is 2.5.0 or later', /^2\.([5-9]|\d\d)\.\d+$/.test(M.MITZ_MINIS_VERSION), M.MITZ_MINIS_VERSION);
-  ok('94 figures, 133 poses on 91 of them', own.length === 94 && posed.length === 91 && count === 133,
+  ok('97 figures, 133 poses on 91 of them', own.length === 97 && posed.length === 91 && count === 133,
      own.length + ' / ' + count + ' on ' + posed.length);
+  // 2.22.0: a figure may stand with no round base; only the pillar does, on its own stone foot
+  ok('only the pillar goes without a base', own.filter(id => ML[id].base === false).join() === 'pillar');
+  const arcs = id => { const g = mockCtx({ width: 1, height: 1 }); MM.draw(g, Object.assign({}, ML[id], { ops: [['S', ['poly', 0, 0, 1, 0, 1, 1]]] }), 0.02, MM.plastic || M.MINI_PLASTIC || { hi: '#fff', mid: '#aaa', lo: '#555', out: '#000', shade: '0,0,0', light: '255,255,255' }, {}); return g.calls.filter(c => c[0] === 'ellipse').length; };
+  ok('and the base really is left out', arcs('pillar') === 0 && arcs('font.holy') > 0, arcs('pillar') + ' / ' + arcs('font.holy'));
+  ok('a base is true or false, nothing else', MM.check('x', { base: 'no', ops: ML.pillar.ops }).length === 1 && MM.check('x', { base: false, ops: ML.pillar.ops }).length === 0);
   ok('eleven more heroines, every one a hero', ELEVEN.every(b => ML[b + '.f'] && ML[b + '.f'].faction === 'hero'),
      ELEVEN.filter(b => !ML[b + '.f']).join());
   ok('each the same size, base, top and material as her .m', ELEVEN.every(b => ['name', 'size', 'rx', 'top', 'material'].every(k => ML[b + '.f'][k] === ML[b + '.m'][k])),

@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis 2.22.0:** scenery for Hold the Line, `pillar`, `trap.spring` and `bearings`, with no poses, on `claude/minis-2.22.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The Delve doesn't show them. The other 94 figures are unchanged.
+- **New field:** `"base": false` draws a figure with no round base. Only the pillar uses it.
+
+### 2026-12-17 — Claude (collaboration)
 - **Fights have the corridor behind them,** on `claude/fight-backdrop`. Pete approved it. `startCombat()` calls `takeBackdrop()`, which asks the 3D view for one `still()` with no minis in it. `drawFoes()` draws it, darkened by how bright the zone is, and labels get a dark edge. `stageReset()` drops it.
 - It looks the way the party faces, or down the longest open way if there's a wall or a shut door in front. Without the 3D view, with the new "Fight backdrop" setting off, or if anything goes wrong, the stage is black as before.
 - New tests: [V8] in `tests/harness_view3d.js`. Rules, saves and the corridor itself are unchanged; settings gain one key, `backdrop`, stored only when it's switched off. The picture and the drawing live in `msdd_view3d.js` (`MSDD3D.backdrop`), because `index.html` is at its size limit.

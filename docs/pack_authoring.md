@@ -590,7 +590,7 @@ room is terrain: put embers or holy ground in it.
 Every monster and hero is drawn as an unpainted plastic miniature on a round
 base (renders are off since v4.9; see Materials above): heroes on red with a gold rim, monsters on black,
 bosses (`boss` trait) on black with a gold rim. The figures come from the Mitz
-& Simz minis library (`mitznsimz_minis.js`, version 2.21.0), which Dungeon Delve and
+& Simz minis library (`mitznsimz_minis.js`, version 2.22.0), which Dungeon Delve and
 Hold the Line share. A monster picks its figure by, in order:
 
 1. its own `mini` — `"mini": "goblin.archer"`
@@ -646,6 +646,7 @@ figure is about one unit tall.
 | `faction` | `hero`, `monster` (default) or `neutral`: the base colours |
 | `size` | the rules size: `tiny`, `small`, `medium`, `large` or `huge` |
 | `rx` | base radius in units (default by size) |
+| `base` | `false` for no round base, for scenery that stands on the floor (minis 2.22.0) |
 | `scale` | draw it this much bigger, for a figure too small to read (default 1) |
 | `top` | where the shading starts (default the top of the figure) |
 | `face` | `right` (default: weapon toward +x) or `left`; the game turns it to face the fight |
