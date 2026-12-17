@@ -25,6 +25,7 @@ That's it.
 | `msdd_furniture.js` | The corridor's furniture in 3D. Each piece is a function (kit, state) drawn in its own space; `kitFor()` and `furnish()` in `msdd_view3d.js` turn it to face the way you come from the entrance, and place it. Optional: a piece that is missing or fails is drawn the old, plain way |
 | `msdd_relief.js` | The minis' relief for the 3D view: which way each pixel faces, worked out part by part from the figure's own shapes, its colour with less painted light, and its material's shine. `light()` gives the fights' figures the same light, baked in once and kept. Optional: without it, or if it fails, the view makes a relief from the outline |
 | `msdd_portraits.js` | The party's own minis on the screens outside the corridor and the fights: picking a party, the packs, the sheet, winning and the end of a run. Decoration only. Optional: without it those screens have words only |
+| `msdd_ashkeld.js` | Pictures for the woman prisoner and the eight Ashkeld events. `WORDS` in `msdd_portraits.js` says which words each belongs to. Optional |
 | `msdd_finds.js` | Pictures for the seven finds: fountain, altar, statue, dead delver, old camp, merchant and prisoner. Shown only with the game's own words for them. Optional |
 | `msdd_scenes.js` | Three pictures: the ruined tower on the first screen, Mitz's temple and Simz's shop. Painted once each. Optional |
 | `msdd_view3d.js` | v6.0: the 3D view. Builds the floor from the game's own data and draws it in WebGL 2. Optional: without it, or without WebGL 2, or with the setting off, the view is drawn in 2D |
@@ -568,7 +569,7 @@ the party is a shade dimmer, and "Ansel's turn" in the header, larger, with a
 pulse on each new turn. Reduced motion keeps all of it, without the pop and the
 pulse. The look runner checks it under [L34].
 
-The `view3d` runner (150 checks) builds every Ashkeld floor and a six-floor
+The `view3d` runner (152 checks) builds every Ashkeld floor and a six-floor
 delve in node, with no WebGL: a ceiling over every open square, a wall on every
 walled edge, a leaf for every door; an open door, a found seam, an opened chest
 and a beaten group each change what is built; every zone names materials,

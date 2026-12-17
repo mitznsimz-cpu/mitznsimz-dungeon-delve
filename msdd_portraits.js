@@ -37,12 +37,26 @@
     });
     return p.c;
   }
-  // a wide picture from msdd_scenes.js or msdd_finds.js, above the element called beforeId. cat: the shop or temple is kept by
+  // a wide picture from msdd_scenes.js, msdd_finds.js or msdd_ashkeld.js, above the element called beforeId. cat: the shop or temple is kept by
   // Simz or Mitz. figure: the mini in it, for a merchant
   var SHOWN = {};
+  // An adventure's own words, and the picture drawn for them. Any other words get none, so a picture never contradicts its text.
+  var WORDS = {
+    "A well shaft, bone dry. A frayed rope disappears into the dark, and something down there catches the light.": 'well',
+    "Black water, perfectly still. Shapes rest on the bottom, just out of reach.": 'cistern',
+    "A tall chair stands against the north wall, rimed white. Runes have been cut into both arms.": 'chair',
+    "A niche in the wall, a worn figure inside, a shallow bowl in front of it.": 'shrine',
+    "A shrine half-swallowed by the cistern. Candle stubs float against the step.": 'drowned',
+    "Someone laid these bones out with care. A censer hangs above them, still faintly warm.": 'ossuary',
+    "A figure sits at the far desk, still copying. He does not look up when you enter, but he speaks.": 'scribe',
+    "A dry alcove out of the draught. Someone camped here once; the ash is cold but the stones are still stacked.": 'nook',
+    "A delver who came before you, slumped against the wall, pack still on.": 'remains',
+    "A woman in a delver’s coat, chained to a ring in the wall. The goblins were saving her.": 'woman'
+  };
   function scene(name, beforeId, cat, figure) {
     var at = document.getElementById(beforeId), host = at && at.parentNode, w = host ? host.clientWidth : 0;
-    var paint = (typeof DelveScenes !== 'undefined' && DelveScenes[name]) || (typeof DelveFinds !== 'undefined' && DelveFinds[name]);
+    var paint = (typeof DelveScenes !== 'undefined' && DelveScenes[name]) || (typeof DelveFinds !== 'undefined' && DelveFinds[name]) ||
+      (typeof AshkeldScenes !== 'undefined' && AshkeldScenes[name]);
     if (!(w > 0) || !paint) return;
     var key = [name, w, root.innerHeight, !!cat, figure || ''].join('|'), old = host.querySelector('canvas.scene');
     if (old && old.getAttribute('data-scene') === key) return;
@@ -63,7 +77,8 @@
   function fresh(host) { var old = host && host.querySelector('canvas.portrait'); if (old) old.parentNode.removeChild(old); return host; }
   root.MSDDPortraits = {
     // a find's picture, above its title; none: whatever the last one left is taken down
-    find: function (pic) {
+    find: function (pic, text) {
+      if (!pic && Object.prototype.hasOwnProperty.call(WORDS, text)) pic = { name: WORDS[text] };
       tryIt(function () { var at = document.getElementById('evtTitle'), old = at.parentNode.querySelector('canvas.scene'); if (old) old.parentNode.removeChild(old); delete SHOWN.evtTitle; });
       if (pic) tryIt(function () { scene(pic.name, 'evtTitle', false, pic.figure); });
     },

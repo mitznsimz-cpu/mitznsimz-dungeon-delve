@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Lejz3NNhjdrOdfd9I7tWjVvH3zo+IcZrlTXDZHUXDvY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+ybeE60BV3jTzUCJQcWuysuypSUfocdK9kYiskfHsOc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -930,6 +930,7 @@
 <script src="msdd_portraits.js"></script>
 <script src="msdd_scenes.js"></script>
 <script src="msdd_finds.js"></script>
+<script src="msdd_ashkeld.js"></script>
 <!-- The shared modules, Hold the Line's, unchanged, and both optional: without
      motion.js fights are drawn still (v4.5); without sound.js they are silent (v4.7). -->
 <script src="motion.js"></script>
@@ -6928,7 +6929,7 @@ var RIDDLES = [
   { q: 'I have a neck and no head, and wear a cap.', answers: ['A bottle', 'A ghost', 'A sword'], right: 0 }
 ];
 var PRISONER_NAMES = ['Edda', 'Brannoc', 'Wyn', 'Corla', 'Hask', 'Tamsin', 'Orrin', 'Bree'];
-var PRISONER_MEN = ['Brannoc', 'Wyn', 'Hask', 'Orrin'];      // the prisoner's picture is a bearded man: it's for these only
+var PRISONER_MEN = ['Brannoc', 'Wyn', 'Hask', 'Orrin'];      // which of the two pictures of a prisoner to show
 
 function strHash(s) { var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) h = ((h ^ s.charCodeAt(i)) * 16777619) >>> 0; return h; }
 function neutralRng(ctx, salt) { return makeRng(strHash((ctx.floorId || '') + '|' + (ctx.key || '') + '|' + (salt || ''))); }
@@ -7041,7 +7042,7 @@ function neutralEvent(ft, ctx) {
   } else if (ft.type === 'prisoner') {
     var who = (ft.ally && ft.ally.name) || PRISONER_NAMES[Math.floor(rng() * PRISONER_NAMES.length)];
     var ally = { kind: 'ally', name: who, dice: (ft.ally && ft.ally.dice) || [1, 8, d], toHit: (ft.ally && ft.ally.toHit) || 3 + d };
-    if (ev.pic && PRISONER_MEN.indexOf(who) < 0) delete ev.pic;
+    if (ev.pic && PRISONER_MEN.indexOf(who) < 0) { if (PRISONER_NAMES.indexOf(who) < 0) delete ev.pic; else ev.pic.name = 'woman'; }
     ev.title = ft.title || 'A prisoner';
     ev.text = ev.text || 'Someone chained to the wall, alive, and very glad to see a lantern. "Get me out of these and I\'ll fight beside you."';
     ev.choices = [
@@ -8468,7 +8469,7 @@ function openEventDef(def, cellKey) {
   document.getElementById('evtDone').style.display = 'none';
   renderChoices();
   document.getElementById('evt').classList.add('on');
-  if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.find(def.pic);
+  if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.find(def.pic, def.text);
   return true;
 }
 

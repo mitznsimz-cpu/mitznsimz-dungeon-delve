@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Every Ashkeld event has a picture, and so has a woman prisoner,** on `claude/ashkeld-pictures`, in the new `msdd_ashkeld.js`. OpenAI drew them, Claude touched them up, and Pete approved them. Ashkeld's own prisoner and dead delver use the matching finds.
+- **Pictures go by words, not by event id.** `WORDS` in `msdd_portraits.js` holds the exact text each Ashkeld picture was drawn for. **If you change one of those texts, change it there too,** or the picture goes: [V15] checks it. Another adventure with the same ids gets none.
+- Ashkeld's bone altar and stone scholar have words only.
+
+### 2026-12-17 — Claude (collaboration)
 - **The dead delver and the prisoner have their pictures,** on `claude/finds-2`, so all seven finds do. OpenAI redrew them, Claude made the chain easier to see, and Pete approved them.
 - **The prisoner's picture is a bearded man,** so it shows only for the names in `PRISONER_MEN`. A woman is being drawn for the others; until then they have words only. If you add a name to `PRISONER_NAMES`, decide which list it belongs in.
 
