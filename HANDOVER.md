@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis 2.20.0:** redrew the small creatures (imp, ember, wisp, gloom, grub, ooze.cube) with their 6 hurt poses, on `claude/minis-2.20.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 88 figures are unchanged. **Every hero and monster is redrawn now;** only the six props are left.
+- **The cube is see-through.** Keep its faces above about half strength: the corridor leaves out anything fainter, and an earlier draft lost its lid there.
+- Hold the Line's minis test passed on this library before merging.
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis 2.19.0:** redrew the cave creatures (bear, bat, beetle, ankheg, rust.monster) with their 5 hurt poses, on `claude/minis-2.19.0`. OpenAI drew them, apart from the rust monster's pose, which Claude drew. Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
 - **The bear and beetle face right now,** with no `face: "left"`, so no monster faces left any more. Three facing checks in `tests/harness_minis.js` used the bear as their left-facing monster; they now use a copy of it marked as facing left. A new check says every monster faces right. Pete knew about this before he approved it.
 - Hold the Line's minis test passed on this library before merging.
