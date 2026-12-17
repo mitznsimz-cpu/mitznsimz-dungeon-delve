@@ -12,6 +12,12 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Things on the walls and doors,** on `claude/fittings`: door frames and ironwork (a bar and padlock when locked), arches across passages, and a banner, shelf, weapon rack, niche, fallen wall or iron ring on about a quarter of plain walls. OpenAI designed them, Claude adjusted them, and Pete approved them. They're in the new `msdd_fittings.js`, optional like the furniture.
+- **No clues:** an arch stands whatever is hidden in its square (`archAt()`, `NOARCH`), and secret doors get nothing, hidden or found. Keep it that way: [V13] checks it. If you add a feature type that players can't see, don't add it to `NOARCH`.
+- New materials in the view: `dressed` (plain cut stone in the zone's colour), `cloth` and `trim`. Rules, saves and the 2D view are unchanged.
+- Also put back the number of `view3d` checks in `docs/TESTING.md`.
+
+### 2026-12-17 — Claude (collaboration)
 - **New furniture in the corridor,** on `claude/furniture`: the chest and its lid, teleporter, staff, altar, shrine, lever and both stairs. OpenAI designed them, Claude adjusted them, and Pete approved them. They're in the new `msdd_furniture.js`; a piece that's missing or fails is drawn the old way.
 - **Facing:** `waysIn()` finds the way back to the entrance, and a piece faces it, so a chest opens towards you. Before, a chest could have its hinge at the front. Stairs and levers still follow their walls.
 - **New materials in the view:** `brass`, `gem` (the zone's magic colour, or blue) and `oak`. A flame can have a size. Stairs wear the walls' stone. New tests: [V12]. Rules, saves and the 2D view are unchanged.

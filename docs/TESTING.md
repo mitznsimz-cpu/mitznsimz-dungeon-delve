@@ -21,6 +21,7 @@ That's it.
 | `index.html` | **The game.** Open this. It needs `mitznsimz_minis.js` beside it |
 | `msdd_assets.js` | Wall textures (CC0, from 3dtextures.me). Optional: without it the walls are drawn as masonry. Since v4.9 it carries no figure renders |
 | `msdd_materials.js` | v6.0: the 3D view's materials and zones: stone, wood, iron and doors drawn by a shader into textures, the coverings (moss, soot and lava, crystal, frost, dust, roots, sand, ore, fungus), water, and point-light shadows. Optional |
+| `msdd_fittings.js` | Things on the corridor's walls and doors in 3D, drawn with the same kit as the furniture. `archAt()` in `msdd_view3d.js` puts an arch in every other square of a passage, **whatever is hidden there**, so a gap never gives away a trap. Secret doors get no fittings, hidden or found. Optional: without it, or if a piece fails, the wall or door is plain |
 | `msdd_furniture.js` | The corridor's furniture in 3D. Each piece is a function (kit, state) drawn in its own space; `kitFor()` and `furnish()` in `msdd_view3d.js` turn it to face the way you come from the entrance, and place it. Optional: a piece that is missing or fails is drawn the old, plain way |
 | `msdd_relief.js` | The minis' relief for the 3D view: which way each pixel faces, worked out part by part from the figure's own shapes, its colour with less painted light, and its material's shine. Optional: without it, or if it fails, the view makes a relief from the outline |
 | `msdd_view3d.js` | v6.0: the 3D view. Builds the floor from the game's own data and draws it in WebGL 2. Optional: without it, or without WebGL 2, or with the setting off, the view is drawn in 2D |
@@ -564,7 +565,7 @@ the party is a shade dimmer, and "Ansel's turn" in the header, larger, with a
 pulse on each new turn. Reduced motion keeps all of it, without the pop and the
 pulse. The look runner checks it under [L34].
 
-The `view3d` runner ( checks) builds every Ashkeld floor and a six-floor
+The `view3d` runner (133 checks) builds every Ashkeld floor and a six-floor
 delve in node, with no WebGL: a ceiling over every open square, a wall on every
 walled edge, a leaf for every door; an open door, a found seam, an opened chest
 and a beaten group each change what is built; every zone names materials,
