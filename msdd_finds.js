@@ -1,7 +1,7 @@
-// Mitz & Simz: Dungeon Delve. Pictures for the finds: the fountain, the altar, the statue, the old camp and the travelling merchant.
-// Drawn by OpenAI in the same hand as the temple and the shop (msdd_scenes.js); light tuned by Claude, December 2026. Each shows
-// only what the words say, never what may happen next. MSDDPortraits.find() in msdd_portraits.js puts them up. A find with no
-// picture here has words only. Original canvas paths, the same every time. Optional.
+// Mitz & Simz: Dungeon Delve. Pictures for the finds: the fountain, the altar, the statue, the old camp, the travelling merchant,
+// the dead delver and the prisoner. Drawn by OpenAI in the same hand as the temple and the shop (msdd_scenes.js); light tuned by
+// Claude, December 2026. Each shows only what the words say, never what may happen next. MSDDPortraits.find() in
+// msdd_portraits.js puts them up. A find with no picture here has words only. Original canvas paths, the same every time. Optional.
 var DelveFinds=(function(){
   'use strict';
   var TAU=2*Math.PI;
@@ -115,8 +115,8 @@ var DelveFinds=(function(){
     line(g,x-10,y-9,x+10,y-9,'#b19460',1.4);
   }
 
-  var LIGHTS={fountain:[[0,119,135,.65]],merchant:[[37,83,142,.73]],
-    altar:[[0,80,135,.65]],statue:[[-39,77,132,.60]],campsite:[[-48,83,145,.68]]};
+  var LIGHTS={fountain:[[0,119,135,.65]],remains:[[-48,84,139,.63]],merchant:[[37,83,142,.73]],
+    altar:[[0,80,135,.65]],statue:[[-39,77,132,.60]],campsite:[[-48,83,145,.68]],prisoner:[[-43,85,140,.65]]};
   function room(g,o,half,cool){
     var r=o.rnd,pal=cool?['#626c70','#434d52','#292e32']:dimstone;
     rect(g,-half,0,2*half,200,cool?'#272e32':'#2e241e');
@@ -222,6 +222,130 @@ var DelveFinds=(function(){
     });
     path(g,['M',x-w*.35,y-h*.16,'Q',x,y-h*.09,x+w*.35,y-h*.16],null,'#b08b62',.8);
   }
+  function skull(g,x,y,rot){
+    g.save();g.translate(x,y);g.rotate(rot);
+    path(g,['M',-18,-6,'Q',-18,-24,0,-26,'Q',18,-26,19,-8,'Q',19,1,12,5,
+      'L',10,15,'Q',0,20,-10,15,'L',-12,5,'Q',-19,0,-18,-6,'Z'],
+      lg(g,-17,-24,18,17,[[0,'#c1b39b'],[.48,'#958773'],[1,'#5f5447']]),'#51473d',1);
+    ell(g,-8,-5,6.7,7,'#362e29');ell(g,8,-5,6.7,7,'#362e29');
+    path(g,['M',0,0,'L',-3.5,7,'L',3.5,7,'Z'],'#41372e');
+    path(g,['M',-10,11,'Q',0,14,10,11],null,'#4e443a',1.1);
+    for(var j=-2;j<=2;j++)line(g,j*3.2,10,j*3.2,15,'#5b5044',.7);
+    path(g,['M',-13,-16,'Q',-5,-24,6,-21],null,'#d2c1a4',1.1);
+    g.restore();
+  }
+  function boneRod(g,x,y,X,Y,w){
+    path(g,['M',x,y,'L',X,Y],null,'#494034',w+2);
+    path(g,['M',x,y,'L',X,Y],null,'#a89a81',w);
+    line(g,x-.5,y-.5,X-.5,Y-.5,'#c0b094',w*.25);
+    ell(g,x,y,w*.72,w*.65,'#9e9079','#52473a',.5);ell(g,X,Y,w*.70,w*.65,'#9c8f78','#52473a',.5);
+  }
+  // REMAINS: slumped, head bowed, no hint of movement or glowing eyes.
+  function remains(g,o){
+    // [OpenAI] Round 2: settled side-on silhouette, every limb at rest.
+    shadow(g,4,175,103,12,.83);
+    // Compressed pack wedged between the wall and the slumped back.
+    g.save();g.translate(-63,160);g.rotate(-.13);g.scale(.76,.88);
+    pack(g,0,0,48,87);g.restore();
+    path(g,['M',-79,112,'Q',-71,105,-56,113,'M',-77,133,'Q',-66,126,-53,134],null,'#493528',1.5);
+    // Far leg: straight, trailing along the floor, torn trouser at ankle.
+    path(g,['M',-41,132,'Q',-18,128,7,142,'L',49,149,'L',53,158,
+      'L',42,163,'L',1,157,'Q',-23,155,-45,151,'Z'],
+      lg(g,-35,132,51,161,[[0,'#75634e'],[.5,'#514535'],[1,'#302820']]),'#332a22',1.1);
+    boneRod(g,45,155,63,159,5.3);
+    // Far boot lies on its outer side, toe points right.
+    path(g,['M',59,151,'L',72,152,'Q',77,156,89,155,'Q',96,156,95,162,
+      'L',65,166,'Q',57,165,57,160,'Z'],
+      lg(g,59,150,92,167,[[0,'#765a3f'],[1,'#38291e']]),'#29211a',1);
+    line(g,64,164,93,161,'#a08059',.8);
+    // Near leg: flat, nearly horizontal, not bearing weight.
+    path(g,['M',-40,144,'Q',-21,137,-3,148,'Q',16,154,34,154,
+      'L',62,162,'L',60,173,'L',34,170,'L',7,167,
+      'Q',-20,168,-42,162,'Z'],
+      lg(g,-41,144,61,174,[[0,'#887259'],[.48,'#63513f'],[1,'#3e3025']]),'#33271e',1.2);
+    path(g,['M',-9,152,'Q',8,161,34,160,'M',22,166,'L',54,168],null,'#9a8062',1);
+    // Broken hem, short stretch of exposed shin, heavy sideways boot.
+    poly(g,[[56,159],[60,156],[63,162],[67,160],[65,173],[60,173]],'#4e3c2f','#35281e',.8);
+    boneRod(g,64,167,75,168,5.4);
+    g.save();g.translate(76,169);g.rotate(.20);
+    path(g,['M',-5,-8,'L',9,-9,'Q',13,-5,18,-6,'L',24,-5,
+      'Q',30,-2,28,4,'Q',15,9,1,5,'L',-7,3,'Z'],
+      lg(g,-6,-9,26,5,[[0,'#886747'],[.5,'#5b422f'],[1,'#34271d']]),'#29201a',1);
+    path(g,['M',-5,3,'Q',8,8,27,3],null,'#a17d52',1);g.restore();
+    // Torso has settled against the pack. Coat covers the ribs.
+    path(g,['M',-60,75,'Q',-53,65,-38,71,'Q',-19,77,-21,97,
+      'Q',-22,119,-10,138,'L',2,149,'L',-7,153,'L',-12,163,
+      'L',-25,159,'L',-33,168,'L',-43,164,'L',-53,170,
+      'Q',-67,163,-67,147,'Q',-68,118,-64,97,'Z'],
+      lg(g,-62,72,-12,166,[[0,'#8c7358'],[.38,'#65503d'],[1,'#34281e']]),'#31251c',1.3);
+    path(g,['M',-59,81,'Q',-56,113,-58,149,'M',-48,93,'Q',-40,119,-43,158,
+      'M',-31,98,'Q',-34,124,-21,151],null,'#9b7e5e',1.3);
+    // Closed coat fronts overlap, with only a tiny pale rib fragment
+    // visible inside the collar gap; no exposed ribcage across the torso.
+    path(g,['M',-39,80,'L',-27,83,'L',-29,105,'L',-44,98,'Z'],'#352b22');
+    path(g,['M',-37,89,'Q',-32,85,-29,89,'M',-38,94,'Q',-33,91,-30,94],null,'#a49980',2);
+    path(g,['M',-54,75,'L',-38,82,'L',-42,108,'L',-24,139,
+      'L',-19,151,'L',-37,146,'Q',-48,122,-52,101,'Z'],
+      lg(g,-53,75,-25,150,[[0,'#9a7b5b'],[1,'#4a382a']]),'#423124',.9);
+    path(g,['M',-27,81,'L',-19,94,'L',-29,113,'L',-26,137,'L',-39,119,'Z'],'#594332','#392a20',.8);
+    // Other arm lies slack in the lap, not gripping anything.
+    path(g,['M',-25,88,'Q',-13,94,-12,117,'L',5,140,'L',-7,146,
+      'Q',-24,130,-29,112,'Z'],'#69523e','#3a2a20',1);
+    boneRod(g,-4,142,12,149,4.2);
+    for(var i=0;i<4;i++)boneRod(g,12,147+i*2.1,20+i*.6,150+i*2,1.15);
+    // Near sleeve hangs from shoulder; forearm rests on the floor.
+    path(g,['M',-57,83,'Q',-74,91,-72,118,'Q',-70,143,-57,157,
+      'L',-41,154,'Q',-47,140,-47,122,'Q',-39,100,-49,86,'Z'],
+      lg(g,-68,85,-42,154,[[0,'#8a6b4d'],[.5,'#644c36'],[1,'#3f3024']]),'#35271d',1);
+    path(g,['M',-63,94,'Q',-66,126,-54,146],null,'#a18360',1.2);
+    boneRod(g,-50,155,-33,168,4.5);
+    // Open palm facing up, thumb separate and four relaxed fingers.
+    path(g,['M',-34,166,'Q',-27,160,-21,165,'L',-15,164,'Q',-12,165,-14,168,
+      'L',-20,170,'L',-18,173,'Q',-26,178,-34,172,'Z'],
+      lg(g,-34,163,-16,176,[[0,'#c0b39a'],[1,'#8b7e69']]),'#51463a',.8);
+    for(var i=0;i<4;i++)boneRod(g,-21+i*.5,169+i*1.6,-10+i*.8,169+i*2.1,1.3);
+    line(g,-28,169,-23,173,'#766853',.7);
+    // Head tipped down and away: broad crown dominates, the little
+    // remaining face is in deep shade. Jaw disappears into the collar.
+    path(g,['M',-54,76,'Q',-45,66,-30,77,'L',-21,92,
+      'Q',-35,98,-50,87,'Z'],'#85694f','#48382a',1);
+    g.save();g.translate(-36,70);g.rotate(.73);
+    path(g,['M',-20,-7,'Q',-20,-23,-5,-27,'Q',14,-30,20,-13,
+      'Q',23,-3,17,6,'Q',9,12,-6,10,'Q',-19,6,-20,-7,'Z'],
+      lg(g,-16,-25,18,12,[[0,'#cabda2'],[.42,'#a99b82'],[1,'#625545']]),'#51473b',1.1);
+    path(g,['M',-15,-16,'Q',-5,-25,8,-22],null,'#ded0b3',1.1);
+    // Only downward-facing socket hollows at lower edge; no frontal stare.
+    path(g,['M',-10,4,'Q',-5,0,1,6,'L',-1,10,'Q',-8,11,-10,4,'Z'],'#3b3128');
+    path(g,['M',7,7,'Q',12,3,17,6,'L',15,11,'L',9,12,'Z'],'#41372d');
+    path(g,['M',-8,10,'Q',4,16,14,11,'L',11,18,'L',1,19,'L',-5,15,'Z'],'#675a49','#4c4134',.8);
+    g.restore();
+    // Collar rises across the chin, concealing teeth and keeping the
+    // head visibly resting on the chest rather than looking at us.
+    path(g,['M',-51,82,'Q',-39,87,-23,82,'L',-19,94,
+      'Q',-36,101,-49,91,'Z'],'#74583f','#483524',1);
+    line(g,-49,84,-29,91,'#aa8864',1);
+    // Extinguished lantern on its side, just beyond the open hand.
+    shadow(g,11,173,22,5,.6);
+    g.save();g.translate(29,166);g.rotate(-1.20);
+    path(g,['M',-6,-26,'Q',0,-37,6,-26],null,'#78644b',2);
+    poly(g,[[-13,-24],[0,-31],[13,-24]],'#6b5942','#33291e',1);
+    rect(g,-10,-24,20,23,'#343934');rect(g,-7,-20,14,16,'#464943');
+    [-10,0,10].forEach(function(X){line(g,X,-24,X,-1,'#715e43',2);});
+    rect(g,-13,-2,26,5,'#68543d');line(g,0,-10,0,-6,'#28251e',1.4);
+    g.restore();
+    // Delicate cobweb spans the shoulder and adjacent stone wall.
+    var hub=[-72,71],ends=[[-96,43],[-94,71],[-85,92],[-54,83],[-49,60]];
+    ends.forEach(function(p){line(g,hub[0],hub[1],p[0],p[1],'rgba(191,184,161,.48)',.55);});
+    [.34,.65,.89].forEach(function(t){
+      for(var i=0;i<ends.length-1;i++){
+        var a=ends[i],b=ends[i+1],x=hub[0]+(a[0]-hub[0])*t,y=hub[1]+(a[1]-hub[1])*t,
+          X=hub[0]+(b[0]-hub[0])*t,Y=hub[1]+(b[1]-hub[1])*t;
+        path(g,['M',x,y,'Q',(x+X)/2+1,(y+Y)/2+2,X,Y],null,'rgba(193,184,161,.42)',.5);
+      }
+    });
+  }
+
+  // MERCHANT: always the actual supplied figure, with neutral wares.
   function merchant(g,o,half,s){
     shadow(g,9,170,81,16,.8);
     // Huge pack propped directly behind the real trader. A bedroll and
@@ -385,6 +509,116 @@ var DelveFinds=(function(){
   }
 
   // PRISONER: living, unhurt, grey miniature-like figure seated on floor.
-  var finds={fountain:function(g,o){stage(g,o,fountain);},altar:function(g,o){stage(g,o,altar);},statue:function(g,o){stage(g,o,statue);},campsite:function(g,o){stage(g,o,campsite);},merchant:function(g,o){stage(g,o,merchant);}};
+  function prisoner(g,o){
+    // [OpenAI] Round 2: adult side-on seated figure, clothed, unhurt.
+    // Implied standing height ~190 units, head ~27 (about one seventh).
+    var skin=['#d0d0c8','#a4a7a0','#70766f'],cloth=['#82857c','#5b615b','#3b423d'];
+    function shade(x,y,X,Y,p){return lg(g,x,y,X,Y,[[0,p[0]],[.45,p[1]],[1,p[2]]]);}
+    shadow(g,4,176,105,12,.85);
+    // Far knee drawn up, with the lower leg dropping to the floor.
+    path(g,['M',-41,139,'Q',-18,121,8,104,'Q',24,94,34,108,
+      'Q',43,126,47,145,'L',58,164,'L',46,172,'L',31,166,
+      'Q',17,139,15,128,'Q',-3,147,-28,157,'Z'],
+      shade(-34,103,50,170,cloth),'#303833',1.3);
+    path(g,['M',17,108,'Q',28,103,33,115,'M',27,132,'L',41,158],null,'#969b91',1.1);
+    // Far wrapped foot, grounded, partly obscured by straight near leg.
+    path(g,['M',43,157,'L',54,154,'L',61,164,'Q',74,165,74,171,
+      'Q',72,175,48,173,'Z'],shade(44,155,73,175,['#a2a59a','#7a8176','#4d564e']),'#363e38',1);
+    for(var i=0;i<3;i++)line(g,46+i*4,158+i,50+i*4,171,'#505a51',.85);
+    // Near leg extends fully along floor to the right; unmistakably seated.
+    path(g,['M',-49,142,'Q',-31,135,-13,145,'Q',7,153,29,154,
+      'L',72,160,'L',73,173,'L',29,173,'Q',-7,169,-39,165,
+      'Q',-52,162,-49,142,'Z'],
+      shade(-40,141,70,175,['#91958a','#686e64','#414940']),'#323b34',1.35);
+    path(g,['M',-11,150,'Q',11,159,28,159,'L',63,164,'M',5,165,'L',31,169],null,'#9c9e93',1);
+    // Wrapped ankle and foot, heel resting on stone, toes angled up.
+    path(g,['M',66,160,'L',78,159,'L',83,147,'Q',86,143,92,145,
+      'Q',98,149,95,156,'L',88,170,'Q',85,175,72,175,'Z'],
+      shade(71,146,95,175,['#b9bbb0','#898e83','#565e55']),'#414a42',1.1);
+    for(var i=0;i<4;i++)line(g,70+i*3,162-i*3,84+i*2,166-i*3,'#656e63',1);
+    path(g,['M',72,174,'Q',82,176,88,169],null,'#333d35',1.1);
+    // Far upper arm and forearm rest naturally on the raised knee.
+    path(g,['M',-24,65,'Q',-9,64,-4,79,'L',6,98,'L',22,101,
+      'L',24,111,'Q',10,116,-5,110,'Q',-15,100,-25,83,'Z'],
+      shade(-24,66,23,114,skin),'#4a534b',1.2);
+    path(g,['M',-9,82,'Q',-6,94,1,100],null,'#d2d4c9',.9);
+    path(g,['M',19,101,'Q',28,96,35,102,'L',43,110,
+      'Q',45,114,40,115,'L',30,110,'L',24,112,'Z'],
+      shade(20,99,44,115,skin),'#525b51',.8);
+    for(var j=0;j<3;j++)line(g,33+j*2,105+j,38+j*2,110+j,'#767e73',.65);
+    // Broad shoulders and muscular adult torso under a DARK sleeveless tunic.
+    // Back follows left wall; pelvis is supported by floor, not the feet.
+    path(g,['M',-58,63,'Q',-45,53,-29,59,'L',-17,65,
+      'Q',-12,78,-22,92,'Q',-22,112,-16,132,
+      'L',-3,149,'L',-13,151,'L',-21,158,'L',-31,153,
+      'L',-38,161,'L',-48,156,'L',-57,163,'L',-62,151,
+      'Q',-67,126,-65,104,'Q',-65,82,-58,63,'Z'],
+      shade(-61,62,-7,160,cloth),'#303a33',1.5);
+    // Neck opening, armhole seams, worn folded hem and cloth texture.
+    path(g,['M',-51,59,'L',-39,67,'L',-27,60,'L',-23,68,
+      'Q',-37,79,-53,68,'Z'],'#444c44','#2e3830',.9);
+    path(g,['M',-55,67,'Q',-40,78,-47,95,'Q',-52,99,-62,93],null,'#a0a297',1.35);
+    path(g,['M',-22,68,'Q',-16,79,-23,91],null,'#313b33',1.8);
+    path(g,['M',-54,97,'Q',-58,112,-53,127,'M',-41,95,'Q',-44,112,-36,130,
+      'M',-25,97,'Q',-31,115,-23,129],null,'#a2a497',1.05);
+    // Heavy waist belt with plain buckle, clearly dividing tunic and trousers.
+    path(g,['M',-64,122,'Q',-43,128,-18,122,'L',-15,132,
+      'Q',-41,139,-62,132,'Z'],'#373c36','#272e28',1.05);
+    path(g,['M',-62,124,'Q',-40,130,-19,125],null,'#9c9e90',1);
+    rect(g,-31,125,10,9,'#83897e');rect(g,-29,127,6,5,'#373e36');
+    path(g,['M',-51,135,'L',-48,153,'M',-37,136,'L',-34,151,
+      'M',-23,135,'L',-15,147],null,'#3a453b',1.4);
+    path(g,['M',-57,155,'L',-48,149,'L',-38,155,'L',-31,148,'L',-21,152],null,'#989d90',.85);
+    // Raised arm: near shoulder to bent elbow, forearm rising toward light.
+    path(g,['M',-59,68,'Q',-49,62,-41,73,'Q',-37,84,-41,96,
+      'L',-27,105,'L',-13,74,'Q',-11,68,-4,72,
+      'L',0,79,'Q',-7,102,-16,116,'Q',-21,125,-32,120,
+      'L',-53,105,'Q',-63,91,-63,80,'Q',-64,73,-59,68,'Z'],
+      shade(-59,68,0,119,skin),'#48534a',1.25);
+    path(g,['M',-56,74,'Q',-48,77,-49,88,'M',-22,110,'Q',-14,98,-10,83],null,'#d8d9d0',1.25);
+    path(g,['M',-42,96,'Q',-34,103,-28,106],null,'#777f75',1);
+    // The iron plate and ring, clear of the hand, and a heavy chain sagging across to the cuff.
+    block(g,55,43,18,23,['#8b8d83','#5b625a','#343c35'],0);
+    ell(g,64,49,2.2,2.2,'#b1b4a8','#414b42',.6);
+    ell(g,64,61,5.6,6.4,null,'#252f29',4.4);ell(g,64,61,5.6,6.4,null,'#a9b0a4',2.6);
+    for(var i=0,n=9;i<n;i++){
+      var q=(i+.5)/n,u=1-q,cx=u*u*63+2*u*q*36+q*q*1,cy=u*u*68+2*u*q*108+q*q*78,
+        ang=Math.atan2(2*u*40-2*q*30,-2*u*27-2*q*35);
+      ell(g,cx,cy,5.4,i%2?1.9:3.9,null,'#252f29',3.5,ang);ell(g,cx,cy,5.4,i%2?1.9:3.9,null,'#a9b0a4',1.8,ang);
+    }
+    // Open hand faces the lantern, thumb and four individual fingers.
+    path(g,['M',-11,73,'L',-11,62,'L',-15,55,'Q',-16,51,-13,51,
+      'Q',-10,52,-7,57,'L',-7,44,'Q',-6,40,-3,42,'L',-2,55,
+      'L',0,40,'Q',2,37,4,41,'L',4,55,'L',7,44,
+      'Q',9,42,11,45,'L',9,58,'L',13,51,'Q',16,49,17,53,
+      'L',12,65,'Q',9,72,2,75,'Z'],
+      shade(-13,42,15,75,skin),'#48534a',1);
+    path(g,['M',-5,60,'Q',1,57,7,62,'M',0,64,'L',1,69],null,'#7c867a',.85);
+    // Solid cuff at the wrist, top-left edge catches lantern.
+    g.save();g.translate(-5,75);g.rotate(.25);
+    rect(g,-7,-5,14,10,'#39463d');rect(g,-7,-5,14,2,'#a5aa9e');
+    line(g,-5,3,6,3,'#626e61',1);g.restore();
+    // Adult head and neck: compact relative to shoulders, looking up/right.
+    path(g,['M',-47,49,'L',-47,61,'Q',-38,70,-29,61,'L',-29,49,'Z'],
+      shade(-48,49,-28,65,skin),'#4e594e',.85);
+    path(g,['M',-52,37,'Q',-52,25,-40,23,'Q',-27,22,-24,34,
+      'L',-20,39,'L',-24,42,'L',-23,48,'Q',-27,56,-37,55,
+      'Q',-49,54,-51,44,'Z'],
+      shade(-52,24,-21,56,skin),'#48544a',1.05);
+    // Close cropped hair, short beard and weathered brow (not childlike).
+    path(g,['M',-52,39,'Q',-57,25,-45,21,'Q',-32,17,-25,29,
+      'L',-27,34,'Q',-33,28,-42,30,'L',-48,41,'Z'],'#535d52','#354238',.9);
+    ell(g,-48,40,3.3,4.4,'#9da79a','#687567',.7);
+    path(g,['M',-25,43,'L',-24,48,'Q',-26,56,-37,56,'Q',-44,54,-46,47,
+      'L',-42,44,'Q',-37,49,-32,47,'L',-31,43,'Z'],
+      shade(-45,43,-24,56,['#7d8879','#596858','#39483d']),'#465447',.85);
+    path(g,['M',-37,34,'Q',-32,31,-27,34],null,'#4b584a',2.1);
+    path(g,['M',-36,37,'Q',-31,35,-27,37,'Q',-31,40,-36,37,'Z'],'#d4d9ce','#637363',.6);
+    ell(g,-29,37,1.25,1.5,'#394b3c');
+    path(g,['M',-35,41,'Q',-32,43,-29,41,'M',-30,47,'Q',-27,48,-25,46],null,'#697969',.8);
+    path(g,['M',-44,48,'L',-41,52,'M',-38,49,'L',-36,54,'M',-32,50,'L',-30,53],null,'#9ca797',.55);
+  }
+
+  var finds={fountain:function(g,o){stage(g,o,fountain);},altar:function(g,o){stage(g,o,altar);},statue:function(g,o){stage(g,o,statue);},remains:function(g,o){stage(g,o,remains);},campsite:function(g,o){stage(g,o,campsite);},merchant:function(g,o){stage(g,o,merchant);},prisoner:function(g,o){stage(g,o,prisoner);}};
   return finds;
 }());

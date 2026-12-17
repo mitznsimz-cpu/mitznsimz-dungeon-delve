@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **The dead delver and the prisoner have their pictures,** on `claude/finds-2`, so all seven finds do. OpenAI redrew them, Claude made the chain easier to see, and Pete approved them.
+- **The prisoner's picture is a bearded man,** so it shows only for the names in `PRISONER_MEN`. A woman is being drawn for the others; until then they have words only. If you add a name to `PRISONER_NAMES`, decide which list it belongs in.
+
+### 2026-12-17 — Claude (collaboration)
 - **Pictures for five finds,** on `claude/finds`: fountain, altar, statue, old camp and merchant, in the new `msdd_finds.js`. OpenAI drew them, Claude tuned the light, and Pete approved them. The prisoner and the dead delver are being redrawn, and have words only until then.
 - **A picture shows only with the words it was drawn for.** `neutralEvent()` gives a find `pic` when its text is the game's own. Ashkeld's altar is yellowed bone and its statue holds a book, so they have none. A merchant always has one: whoever stands in the corridor.
 - A picture must never hint at what a find does next. Rules and saves are unchanged.

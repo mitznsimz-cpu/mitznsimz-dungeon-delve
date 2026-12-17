@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-agk8GDfKRVFu11TpqT8red9x2ox53dokSeOY9xHPmks='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Lejz3NNhjdrOdfd9I7tWjVvH3zo+IcZrlTXDZHUXDvY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -6928,6 +6928,7 @@ var RIDDLES = [
   { q: 'I have a neck and no head, and wear a cap.', answers: ['A bottle', 'A ghost', 'A sword'], right: 0 }
 ];
 var PRISONER_NAMES = ['Edda', 'Brannoc', 'Wyn', 'Corla', 'Hask', 'Tamsin', 'Orrin', 'Bree'];
+var PRISONER_MEN = ['Brannoc', 'Wyn', 'Hask', 'Orrin'];      // the prisoner's picture is a bearded man: it's for these only
 
 function strHash(s) { var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) h = ((h ^ s.charCodeAt(i)) * 16777619) >>> 0; return h; }
 function neutralRng(ctx, salt) { return makeRng(strHash((ctx.floorId || '') + '|' + (ctx.key || '') + '|' + (salt || ''))); }
@@ -7040,6 +7041,7 @@ function neutralEvent(ft, ctx) {
   } else if (ft.type === 'prisoner') {
     var who = (ft.ally && ft.ally.name) || PRISONER_NAMES[Math.floor(rng() * PRISONER_NAMES.length)];
     var ally = { kind: 'ally', name: who, dice: (ft.ally && ft.ally.dice) || [1, 8, d], toHit: (ft.ally && ft.ally.toHit) || 3 + d };
+    if (ev.pic && PRISONER_MEN.indexOf(who) < 0) delete ev.pic;
     ev.title = ft.title || 'A prisoner';
     ev.text = ev.text || 'Someone chained to the wall, alive, and very glad to see a lantern. "Get me out of these and I\'ll fight beside you."';
     ev.choices = [
