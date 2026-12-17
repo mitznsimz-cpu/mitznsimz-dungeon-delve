@@ -489,7 +489,7 @@
       '  vec3 c = b * lit + sp + uEmit;\n' +
       '  o = vec4(finish(c, uEye, uFogC, uFog), (uAlpha > 0.0 ? t.a : 1.0) * uOpacity); }';
     var FS3 = '#version 300 es\nprecision highp float; precision highp int;\nin vec3 vPos; in vec2 vUv; in vec3 vNrm; out vec4 o;\n' + COMMON +
-      'uniform sampler2D uTex, uNrm; uniform vec3 uTorchC, uAmbC, uLampC; uniform float uEdge, uGrey;\n' + M.SHADOW + '\n' + POST +
+      'uniform sampler2D uTex, uNrm; uniform vec3 uTorchC, uAmbC, uLampC; uniform float uEdge, uGrey; uniform vec2 uGloss;\n' + M.SHADOW + '\n' + POST +
       'void main(){ vec4 t = texture(uTex, vUv); if (t.a < 0.45) discard;\n' +
       '  vec3 F = normalize(vNrm); if (!gl_FrontFacing) F = -F; vec3 U = vec3(0.0, 1.0, 0.0), R = normalize(cross(U, F));\n' +
       '  vec3 nm = texture(uNrm, vUv).xyz * 2.0 - 1.0; vec3 N = normalize(R * nm.x + U * nm.y + F * max(nm.z, 0.2));\n' +
@@ -497,8 +497,8 @@
       '  vec3 base = uEdge > 0.5 ? vec3(0.035, 0.028, 0.022) : pow(t.rgb, vec3(2.2)); if (uGrey > 0.5) base = vec3(dot(base, vec3(0.3, 0.59, 0.11))) * vec3(0.9, 0.92, 0.95);\n' +
       '  vec3 V = normalize(uEye - vPos), L = uTorch - vPos; float d = length(L); L /= d; float sl = sign(dot(F, L));\n' +
       '  float att = uTorchI / (1.0 + 0.6 * d + 2.2 * d * d), sh = shadowT(vPos + F * sl * 0.03, F * sl);\n' +
-      '  float wrap = max((dot(N, L) + 0.3) / 1.3, 0.0);\n' +
-      '  vec3 lit = uAmbC * 2.5 + uTorchC * wrap * att * sh; vec3 sp = uTorchC * pow(max(dot(N, normalize(L + V)), 0.0), 30.0) * 0.25 * att * sh;\n' +
+      '  float wrap = max((dot(N, L) + 0.05) / 1.05, 0.0);\n' +
+      '  vec3 lit = uAmbC * 2.2 + uTorchC * wrap * att * sh * 1.3; vec3 sp = uTorchC * pow(max(dot(N, normalize(L + V)), 0.0), uGloss.x) * uGloss.y * (1.0 - uEdge) * min(1.0, dot(base, vec3(0.9))) * att * sh;\n' +
       '  for (int i = 0; i < 6; i++){ if (i >= uNL) break; vec3 Lw = uLamps[i].xyz - vPos; float dw = length(Lw); Lw /= dw; float sw = sign(dot(F, Lw));\n' +
       '    float aw = uLamps[i].w / (1.0 + 1.2 * dw + 3.0 * dw * dw) * shadowL(i, vPos + F * sw * 0.03, F * sw);\n' +
       '    lit += uLampC * max((dot(N, Lw) + 0.3) / 1.3, 0.0) * aw; sp += uLampC * pow(1.0 - max(dot(N, V), 0.0), 3.0) * aw * 0.8; }\n' +
@@ -631,6 +631,10 @@
       var w = wU * s, hh = hU * s, left = spr.ox / tier * s, top = (spr.oy + feet) / tier * s + BASE - 0.004;
       var fwd = Math.max(0, Math.min(R * 0.5, feet / tier * s));                                               // so it stands nearer to you
       var P = function (u, v, k) { return [-left + u * w, top - hh + (1 - v) * hh, k + fwd]; };
+      // the figure's own depth, part by part, and its colour without the painted light (msdd_relief.js); else a relief from its outline
+      var made = null;
+      if (root.MSDDRelief) try { made = root.MSDDRelief.build({ ops: JSON.parse(JSON.stringify(def.ops)), material: def.material, faction: def.faction, rx: def.rx, top: def.top, base: false }, { w: c.width, h: c.height, unit: tier, ox: spr.ox, oy: spr.oy, sprite: c, material: MM.material(spr.id), draw: MM.draw, plastic: MM.PLASTIC }); } catch (e) { made = null; }
+      made = made || { normal: reliefOf(c), colour: c, spec: { sharp: 30, strong: 0.25 } };
       var front = new Geo(), back = new Geo(), edge = new Geo(), base = new Geo(), rim = new Geo();
       front.quad(P(0, 1, T / 2), P(1, 1, T / 2), P(1, 0, T / 2), P(0, 0, T / 2), [0, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]);
       back.quad(P(1, 1, -T / 2), P(0, 1, -T / 2), P(0, 0, -T / 2), P(1, 0, -T / 2), [0, 0, -1], [1, 1, 0, 1, 0, 0, 1, 0]);
@@ -638,7 +642,7 @@
       base.lathe(0, 0, 0, [[0, 0], [R, 0], [R, BASE * 0.8], [R * 0.93, BASE], [0, BASE]], 32);
       rim.lathe(0, 0, 0, [[R * 1.004, BASE * 0.72], [R * 1.004, BASE * 0.84], [R * 0.93, BASE * 1.03], [R * 0.89, BASE * 1.03]], 32);
       var fac = MM.FACTIONS[faction === 'hero' || faction === 'neutral' ? faction : 'monster'];
-      return (miniCache[id] = { tex: texFrom(c, true), nrm: texFrom(reliefOf(c), true), front: new Mesh(front), back: new Mesh(back), edge: new Mesh(edge), base: new Mesh(base), rim: new Mesh(rim), baseCol: lin(fac.top0), rimCol: lin(boss ? MM.BOSS_RIM || '#d4a537' : fac.rim) });
+      return (miniCache[id] = { tex: texFrom(made.colour, true), nrm: texFrom(made.normal, true), spec: made.spec, front: new Mesh(front), back: new Mesh(back), edge: new Mesh(edge), base: new Mesh(base), rim: new Mesh(rim), baseCol: lin(fac.top0), rimCol: lin(boss ? MM.BOSS_RIM || '#d4a537' : fac.rim) });
     }
 
     /* ---- shadows: the torch every time it moves; the two nearest wall lamps once ---- */
@@ -899,7 +903,7 @@
         // minis
         var MU = MS.U; gl.useProgram(MS.p); common(MU); gl.uniform1i(MU.uTex, 0); gl.uniform1i(MU.uNrm, 1);
         figures.forEach(function (m) {
-          if (!m.mini) return; gl.uniformMatrix4fv(MU.uModel, false, modelOf(m)); gl.uniform1f(MU.uGrey, m.grey ? 1 : 0);
+          if (!m.mini) return; gl.uniformMatrix4fv(MU.uModel, false, modelOf(m)); gl.uniform1f(MU.uGrey, m.grey ? 1 : 0); gl.uniform2f(MU.uGloss, m.mini.spec.sharp, m.mini.spec.strong);
           gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.mini.nrm); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.mini.tex);
           gl.uniform1f(MU.uEdge, 0); m.mini.front.draw(); m.mini.back.draw();
           gl.disable(gl.CULL_FACE); gl.uniform1f(MU.uEdge, 1); m.mini.edge.draw(); gl.enable(gl.CULL_FACE);

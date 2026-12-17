@@ -22,6 +22,7 @@ This file is for every AI agent that works on this repo: Claude and OpenAI both.
 - **`index.html` is the game.** Its rules sit in marked blocks (`/* ==== COMBAT CORE START ==== */` … `END`). The test harnesses lift those blocks straight out of the HTML and run them in Node, so the blocks must stay pure: no DOM, no `localStorage`, no `Math.random()`. `docs/TESTING.md` lists every block.
 - **The other files:**
   - `msdd_view3d.js`: the 3D view.
+  - `msdd_relief.js`: the minis' depth and shine in it.
   - `msdd_materials.js`: its shader-made materials and zones.
   - `msdd_assets.js`: wall textures (CC0).
   - `msdd_workshop.js`: the floor editor.
