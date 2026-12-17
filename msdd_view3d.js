@@ -612,21 +612,33 @@
       }
       var cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').putImageData(out, 0, 0); return cc;
     }
+    function lowestRow(px, w, h) {                              // the lowest row of a picture with anything in it
+      for (var y = h - 1; y >= 0; y--) for (var x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 115) return y + 1;
+      return h;
+    }
     function miniFor(fig, faction, tall) {
       var id = fig + '|' + faction + '|' + tall;
       if (miniCache[id] !== undefined) return miniCache[id];
       var MM = opts.minis || root.MitzMinis, spr = null;
       try { if (MM && MM.has(fig)) spr = MM.sprite(fig, 256, { faction: faction, view: 'front' }); } catch (e) { spr = null; }
       if (!spr || !spr.canvas) return (miniCache[id] = null);
-      var c = spr.canvas, tier = 256, wU = c.width / tier, hU = c.height / tier, s = tall * H / hU, BASE = 0.025, T = 0.022;
-      var w = wU * s, hh = hU * s, left = spr.ox / tier * s, top = (spr.oy / tier + (spr.foot || 0)) * s + BASE;
-      var P = function (u, v, k) { return [-left + u * w, top - hh + (1 - v) * hh, k]; };
-      var front = new Geo(), back = new Geo(), edge = new Geo(), base = new Geo();
+      var tier = 256, c = document.createElement('canvas'), def = Object.assign({}, MM.library[spr.id], { base: false }), boss = faction === 'boss';
+      // the figure alone: the base it is drawn on in the fights is a real one here, as wide and in the same colours
+      c.width = spr.canvas.width; c.height = spr.canvas.height;
+      var cg = c.getContext('2d'); cg.translate(spr.ox, spr.oy); cg.scale(tier, tier); MM.draw(cg, def, Math.max(1.1 / tier, 0.014), MM.PLASTIC, { view: 'front' });
+      var wU = c.width / tier, hU = c.height / tier, s = tall * H / hU, BASE = 0.03, T = 0.022, R = (def.rx || 0.3) * s;
+      var feet = lowestRow(cg.getImageData(0, 0, c.width, c.height).data, c.width, c.height) - spr.oy;         // how far the nearest foot is drawn below the middle
+      var w = wU * s, hh = hU * s, left = spr.ox / tier * s, top = (spr.oy + feet) / tier * s + BASE - 0.004;
+      var fwd = Math.max(0, Math.min(R * 0.5, feet / tier * s));                                               // so it stands nearer to you
+      var P = function (u, v, k) { return [-left + u * w, top - hh + (1 - v) * hh, k + fwd]; };
+      var front = new Geo(), back = new Geo(), edge = new Geo(), base = new Geo(), rim = new Geo();
       front.quad(P(0, 1, T / 2), P(1, 1, T / 2), P(1, 0, T / 2), P(0, 0, T / 2), [0, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]);
       back.quad(P(1, 1, -T / 2), P(0, 1, -T / 2), P(0, 0, -T / 2), P(1, 0, -T / 2), [0, 0, -1], [1, 1, 0, 1, 0, 0, 1, 0]);
       for (var k = 1; k < 7; k++) { var kk = -T / 2 + T * k / 7; edge.quad(P(0, 1, kk), P(1, 1, kk), P(1, 0, kk), P(0, 0, kk), [0, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]); }
-      base.lathe(0, 0, 0, [[0, 0], [0.13, 0], [0.13, BASE * 0.6], [0.12, BASE], [0, BASE]], 24);
-      return (miniCache[id] = { tex: texFrom(c, true), nrm: texFrom(reliefOf(c), true), front: new Mesh(front), back: new Mesh(back), edge: new Mesh(edge), base: new Mesh(base) });
+      base.lathe(0, 0, 0, [[0, 0], [R, 0], [R, BASE * 0.8], [R * 0.93, BASE], [0, BASE]], 32);
+      rim.lathe(0, 0, 0, [[R * 1.004, BASE * 0.72], [R * 1.004, BASE * 0.84], [R * 0.93, BASE * 1.03], [R * 0.89, BASE * 1.03]], 32);
+      var fac = MM.FACTIONS[faction === 'hero' || faction === 'neutral' ? faction : 'monster'];
+      return (miniCache[id] = { tex: texFrom(c, true), nrm: texFrom(reliefOf(c), true), front: new Mesh(front), back: new Mesh(back), edge: new Mesh(edge), base: new Mesh(base), rim: new Mesh(rim), baseCol: lin(fac.top0), rimCol: lin(boss ? MM.BOSS_RIM || '#d4a537' : fac.rim) });
     }
 
     /* ---- shadows: the torch every time it moves; the two nearest wall lamps once ---- */
@@ -893,7 +905,7 @@
           gl.disable(gl.CULL_FACE); gl.uniform1f(MU.uEdge, 1); m.mini.edge.draw(); gl.enable(gl.CULL_FACE);
         });
         gl.useProgram(F2.p);
-        figures.forEach(function (m) { if (!m.mini) return; gl.uniformMatrix4fv(Q.uModel, false, modelOf(m)); gl.bindTexture(gl.TEXTURE_2D, whiteTex); gl.uniform1f(Q.uAlpha, 0); gl.uniform3fv(Q.uTint, lin('#1d1f1c')); gl.uniform3f(Q.uEmit, 0, 0, 0); gl.uniform1f(Q.uSpec, 0.4); m.mini.base.draw(); });
+        figures.forEach(function (m) { if (!m.mini) return; gl.uniformMatrix4fv(Q.uModel, false, modelOf(m)); gl.bindTexture(gl.TEXTURE_2D, whiteTex); gl.uniform1f(Q.uAlpha, 0); gl.uniform3fv(Q.uTint, m.mini.baseCol); gl.uniform3f(Q.uEmit, 0, 0, 0); gl.uniform1f(Q.uSpec, 0.4); m.mini.base.draw(); gl.uniform3fv(Q.uTint, m.mini.rimCol); m.mini.rim.draw(); });
         gl.uniformMatrix4fv(Q.uModel, false, IDENT);
         // see-through things last
         gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);

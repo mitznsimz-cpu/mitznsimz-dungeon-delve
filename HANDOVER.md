@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **One base under each mini in the corridor,** on `claude/one-base`. Pete approved it. The card used to include the drawn base, hovering over a smaller 3D one. `miniFor()` in `msdd_view3d.js` now draws the card with `base: false`, and the 3D base is as wide as the figure's own `rx`, with its side's colours and rim (gold for a boss). The lowest foot sits on it. New tests: [V10] in `tests/harness_view3d.js`.
+
+### 2026-12-17 — Claude (collaboration)
 - **The wall torches burn,** on `claude/torch-flames`. Pete approved it. They had plain white cubes for flames. `msdd_view3d.js` now draws one card per torch, with a small shader (`FL`): it sways, takes the zone's lamp colour, and glows. With reduced motion it stands still. The torch has a wooden handle and an iron cup.
 - The fight backdrop shows them too, so its stand-in colour for flames is gone. New tests: [V9] in `tests/harness_view3d.js`.
 

@@ -178,5 +178,19 @@ console.log('\n[V9] the torches burn');
   ok('and none drawn behind you or out of sight', /fz < 0\.02 \|\|/.test(v3));
 }
 
+console.log('\n[V10] one base under each mini');
+{
+  const v3 = fs.readFileSync('./msdd_view3d.js', 'utf8'), at = v3.indexOf('function lowestRow('), low = new Function(v3.slice(at, v3.indexOf('function miniFor(', at)) + '\nreturn lowestRow;')();
+  const pic = (w, h, on) => { const px = new Uint8ClampedArray(w * h * 4); on.forEach(([x, y, a]) => { px[(y * w + x) * 4 + 3] = a; }); return px; };
+  ok('it finds the lowest foot', low(pic(4, 6, [[1, 1, 255], [2, 3, 255]]), 4, 6) === 4);
+  ok('and takes no notice of a faint edge', low(pic(4, 6, [[2, 3, 255], [0, 5, 40]]), 4, 6) === 4);
+  ok('an empty picture stands on its own edge', low(pic(4, 6, []), 4, 6) === 6);
+  const mk = v3.slice(v3.indexOf('function miniFor('), v3.indexOf('/* ---- shadows:'));
+  ok('the card is drawn without its base', /\{ base: false \}/.test(mk) && !/var c = spr\.canvas/.test(mk));
+  ok('the real one is as wide as the figure\'s own, in its side\'s colours', /R = \(def\.rx \|\| 0\.3\) \* s/.test(mk) && /MM\.FACTIONS\[/.test(mk) && /boss \?/.test(mk));
+  const L = global.MitzMinis || (typeof MitzMinis !== 'undefined' ? MitzMinis : null);
+  if (L) ok('and every side has those colours', ['hero', 'monster', 'neutral'].every(k => /^#/.test(L.FACTIONS[k].top0) && /^#/.test(L.FACTIONS[k].rim)));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
