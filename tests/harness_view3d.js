@@ -167,5 +167,16 @@ console.log('\n[V8] the corridor behind the fight');
   ok('the still has nobody in it, and puts everyone back', /figures = \[\]; redo\(\);/.test(st) && /finally \{ figures = who; redo\(\); \}/.test(st));
 }
 
+console.log('\n[V9] the torches burn');
+{
+  const f = FLOORS.map(x => G.packFloor(x.id))[0], P = V.plan(f, M.ZONES.damp, { torch: (x, y, d) => (x + y + d) % 9 === 0 }), none = V.plan(f, M.ZONES.damp, { torch: () => false });
+  ok('a flame on every wall torch, and nowhere else', P.flames.length > 0 && P.flames.length === P.lamps.length && none.flames.length === 0);
+  ok('each stands on its torch, just in front of the wall', P.flames.every(a => a[1] > 0.6 && a[1] < 0.66 && a.every(Number.isFinite)));
+  const v3 = fs.readFileSync('./msdd_view3d.js', 'utf8');
+  ok('each in its zone\'s own light', /uniform3fv\(FL\.U\.uCol, M\.hex\(Z\.lamp\)\)/.test(v3));
+  ok('still for anyone who asked for less motion', /uniform1f\(FL\.U\.uTime, calm \? 0\.7 : s\)/.test(v3));
+  ok('and none drawn behind you or out of sight', /fz < 0\.02 \|\|/.test(v3));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

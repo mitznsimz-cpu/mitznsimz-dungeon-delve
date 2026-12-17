@@ -84,7 +84,7 @@
   function plan(F, zone, hooks) {
     hooks = hooks || {};
     var G = {}; GEO_NAMES.forEach(function (n) { G[n] = new Geo(); });
-    var out = { geo: G, lamps: [], doors: [], minis: [], fixtures: [], lids: [], stairs: [] };
+    var out = { geo: G, lamps: [], flames: [], doors: [], minis: [], fixtures: [], lids: [], stairs: [] };
     var W = F.w, Hh = F.h, cells = F.cells, feats = F.features || {};
     var ROCK = 16;                                       // the game's cell bits: walls N E S W 1 2 4 8, rock 16
     var cellAt = function (x, y) { return (x < 0 || y < 0 || x >= W || y >= Hh) ? 15 | ROCK : cells[y * W + x]; };
@@ -148,8 +148,12 @@
         }
         if (torch) {
           var tx = x + FWD[d][0] * 0.47, tz = y + FWD[d][1] * 0.47;
-          G.iron.box(tx, 0.56, tz, 0.025, 0.12, 0.025);
-          G.flame.box(tx, 0.645, tz, 0.035, 0.05, 0.035);
+          // a wooden handle in an iron cup, on a bracket
+          G.wood.lathe(tx - FWD[d][0] * 0.005, 0.46, tz - FWD[d][1] * 0.005, [[0, 0], [0.008, 0.004], [0.013, 0.13], [0, 0.135]], 8);
+          G.iron.lathe(tx - FWD[d][0] * 0.005, 0.585, tz - FWD[d][1] * 0.005, [[0, 0], [0.013, 0], [0.021, 0.03], [0.025, 0.034], [0.025, 0.042], [0, 0.042]], 10);
+          G.iron.box(tx + FWD[d][0] * 0.012, 0.535, tz + FWD[d][1] * 0.012, FWD[d][0] ? 0.04 : 0.045, 0.016, FWD[d][0] ? 0.045 : 0.04);
+          G.flame.box(tx, 0.628, tz, 0.035, 0.02, 0.035);        // the glowing head; the flame itself is drawn live
+          out.flames.push([tx - FWD[d][0] * 0.005, 0.628, tz - FWD[d][1] * 0.005]);
           out.lamps.push([tx - FWD[d][0] * 0.08, 0.66, tz - FWD[d][1] * 0.08]);
         }
         if (dress === 'chain') hangChains(G.chain, x, y, d, H, R);
@@ -516,6 +520,21 @@
       'void main(){ vec2 q = gl_PointCoord - 0.5; if (uKind == 5) q.x *= 3.0; float a = smoothstep(0.5, 0.15, length(q)) * vA * vF;\n' +
       '  if (a < 0.01) discard; o = vec4(uCol * (uGlowP > 0.5 ? 1.6 : 0.7), a * (uGlowP > 0.5 ? 1.0 : 0.55)); }';
     var SVS = VS;
+    // a torch's flame: a card that faces you, a tongue of fire that sways and licks, and a soft glow round it.
+    // Its depth is taken a little nearer to you, so the wall it hangs on never cuts the glow in half.
+    var LVS = '#version 300 es\nin vec2 aQ; uniform mat4 uVP; uniform vec3 uAt, uSide, uEye; uniform vec2 uSize; out vec2 vQ; out float vD;\n' +
+      'void main(){ vec3 p = uAt + uSide * aQ.x * uSize.x + vec3(0.0, (aQ.y * 1.3 - 0.3) * uSize.y, 0.0); vQ = vec2(aQ.x, aQ.y * 1.3 - 0.3); vec3 e = uEye - p; vD = length(e);\n' +
+      '  gl_Position = uVP * vec4(p, 1.0); vec4 n = uVP * vec4(p + e / vD * min(0.12, vD * 0.5), 1.0); gl_Position.z = n.z / n.w * gl_Position.w; }';
+    var LFS = '#version 300 es\nprecision highp float; in vec2 vQ; in float vD; uniform vec3 uCol; uniform float uTime, uSeed, uFog; out vec4 o;\n' +
+      'float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }\n' +
+      'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }\n' +
+      'void main(){ float y = vQ.y / 0.72, t = uTime, tall = 0.82 + 0.18 * n(vec2(t * 2.6, uSeed)); y /= tall;\n' +
+      '  float x = vQ.x / 0.30 + (n(vec2(y * 1.8 - t * 2.4, uSeed + 3.0)) - 0.5) * 1.5 * max(y, 0.0) + (n(vec2(y * 5.0 - t * 5.0, uSeed + 9.0)) - 0.5) * 0.5 * max(y, 0.0);\n' +
+      '  float body = 0.0, core = 0.0;\n' +
+      '  if (y > -0.06 && y < 1.0){ float w = smoothstep(-0.10, 0.22, y) * pow(1.0 - max(y, 0.0), 0.75); body = 1.0 - smoothstep(w * 0.72, w, abs(x)); float y2 = y / 0.62; float w2 = y2 < 1.0 ? 0.62 * smoothstep(-0.10, 0.25, y2) * pow(1.0 - max(y2, 0.0), 0.8) : 0.0; core = w2 > 0.0 ? 1.0 - smoothstep(w2 * 0.4, w2, abs(x)) : 0.0; }\n' +
+      '  float r = length(vec2(vQ.x, (vQ.y - 0.22) * 0.9)); float halo = pow(max(1.0 - r, 0.0), 2.6) * (0.30 + 0.06 * n(vec2(t * 3.0, uSeed + 5.0)));\n' +
+      '  float fog = exp(-pow(vD * uFog, 2.0)); vec3 deep = pow(uCol, vec3(2.4)), hot = mix(uCol, vec3(1.0), 0.72);\n' +
+      '  vec3 c = mix(mix(deep, uCol, smoothstep(0.75, 0.05, y)), hot, core); o = vec4((c * body + uCol * halo * (1.0 - body)) * fog, body * 0.92 * fog); }';
 
     function compile(vs, fs, attrs) {
       var sh = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -527,9 +546,9 @@
       for (var i = 0; i < n; i++) { var info = gl.getActiveUniform(p, i), nm = info.name.replace(/\[0\]$/, ''); U[nm] = gl.getUniformLocation(p, info.name); }
       return { p: p, U: U };
     }
-    var S, F2, MS, SH, PP;
+    var S, F2, MS, SH, PP, FL;
     try {
-      S = compile(VS, FS); F2 = compile(VS, FS2); MS = compile(VS, FS3); SH = compile(SVS, M.SHADOW_FS); PP = compile(PVS, PFS, ['aSeed']);
+      S = compile(VS, FS); F2 = compile(VS, FS2); MS = compile(VS, FS3); SH = compile(SVS, M.SHADOW_FS); PP = compile(PVS, PFS, ['aSeed']); FL = compile(LVS, LFS, ['aQ']);
     } catch (e) { if (root.console) console.warn('3D view off:', e.message); return null; }
     var IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -678,12 +697,15 @@
     for (var i = 0; i < NP * 4; i++) seeds[i] = Math.random();
     gl.bindVertexArray(pVao); gl.bindBuffer(gl.ARRAY_BUFFER, pBuf); gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    var fVao = gl.createVertexArray(), fBuf = gl.createBuffer();
+    gl.bindVertexArray(fVao); gl.bindBuffer(gl.ARRAY_BUFFER, fBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 0, 1, 0, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
     var PKIND = { dust: [0, 18, 0, 140], embers: [1, 26, 1, 200], spores: [2, 30, 1, 160], snow: [3, 24, 0, 260], sparks: [4, 26, 1, 140], drip: [5, 22, 0, 100], leaves: [6, 40, 0, 60] };
 
     /* ---- the floor, as built ---- */
     var baker = new M.Baker(gl, opts.atlasImg || null, opts.atlasIndex || {});
     var lidM = null, bandM = null, coinM = null;
-    var F = null, zoneKey = 'damp', Z = M.ZONES.damp, hooks = {}, meshes = {}, doorMeshes = [], stairMeshes = [], stairHere = '', figures = [], lamps = [], lids = [], fixtures = [], mats = {}, sig = '', shadowStale = true;
+    var F = null, zoneKey = 'damp', Z = M.ZONES.damp, hooks = {}, meshes = {}, doorMeshes = [], stairMeshes = [], stairHere = '', figures = [], lamps = [], flames = [], lids = [], fixtures = [], mats = {}, sig = '', shadowStale = true;
     function lin(h, k) { return M.hex(h).map(function (v) { return Math.pow(v, 2.2) * (k || 1); }); }
     function scale(hexc, k) { return '#' + M.hex(hexc).map(function (v) { var n = Math.round(Math.min(1, v * k) * 255); return (n < 16 ? '0' : '') + n.toString(16); }).join(''); }
 
@@ -700,7 +722,7 @@
       stairMeshes = P.stairs.map(function (d) { return { key: d.key, mesh: new Mesh(d.geo) }; });
       var old = {}; figures.forEach(function (m) { old[m.key + '|' + m.fig] = m.yaw; });
       figures = P.minis.map(function (m) { return { fig: m.fig, x: m.x, z: m.z, key: m.key, grey: m.grey, mini: miniFor(m.fig, m.faction, m.tall), yaw: old[m.key + '|' + m.fig] }; });
-      lamps = P.lamps; lids = P.lids; shadowStale = true; torchAt = null;
+      lamps = P.lamps; flames = P.flames; lids = P.lids; shadowStale = true; torchAt = null;
       if (!lidM) { lidM = new Mesh(lidMesh); bandM = new Mesh(lidBand); coinM = new Mesh(coinGeo); }
       Object.keys(lampShadow).forEach(function (k) { lampShadow[k].stale = true; });
     }
@@ -735,7 +757,6 @@
         if (lost || !F) return null;
         var who = figures, redo = function () { shadowStale = true; Object.keys(lampShadow).forEach(function (k) { lampShadow[k].stale = true; }); };
         figures = []; redo();
-        cam.still = true;
         try { api.render(cam); } finally { figures = who; redo(); }
         return lost ? null : canvas;
       },
@@ -824,7 +845,7 @@
         };
         var emitC = Z.cover.emit !== '#000000' ? Z.cover.emit : Z.lamp;
         flat('iron', '#3a3836', null, 0.5); flat('chain', '#3a3836', null, 0.6); flat('recess', '#000000');
-        flat('flame', '#000000', cam.still ? lin('#ff7a18', 0.45) : lin(Z.lamp, 3.0 * flick));   // in a darkened still, white flames would turn grey
+        flat('flame', '#000000', lin(Z.lamp, 0.9 * flick));
         flat('bone', '#d9ccad', null, 0.2); flat('clay', '#8a5a3a', null, 0.15); flat('stem', '#d8d0c0');
         flat('cap', '#20302c', lin(emitC, 1.2), 0.3); flat('crystal', '#5a3a8a', lin(emitC, 1.4), 1.0);
         flat('glow', '#000000', lin('#ffc860', 1.6 * flick)); flat('fountain', '#0c2a3a', lin('#3a90c0', 0.5), 1.5);
@@ -884,6 +905,17 @@
         sheer('mist', mistTex, [0.7, 0.7, 0.68], null, 0.01, 0.9);
         sheer('barrier', whiteTex, [0.2, 0.1, 0.4], lin('#a060ff', 0.6 + 0.2 * Math.sin(s * 3)), 0, 0.35);
         gl.uniform1f(Q.uOpacity, 1);
+        // the torches' flames, over everything behind them
+        if (flames.length) {
+          gl.useProgram(FL.p); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(fVao);
+          gl.uniformMatrix4fv(FL.U.uVP, false, VP); gl.uniform3f(FL.U.uEye, ex, ey, ez); gl.uniform3f(FL.U.uSide, rx, 0, rz); gl.uniform2f(FL.U.uSize, 0.15, 0.19);
+          gl.uniform3fv(FL.U.uCol, M.hex(Z.lamp)); gl.uniform1f(FL.U.uTime, calm ? 0.7 : s); gl.uniform1f(FL.U.uFog, fogK);
+          flames.forEach(function (f, i) {
+            if ((f[0] - ex) * fx + (f[2] - ez) * fz < 0.02 || Math.abs(f[0] - ex) + Math.abs(f[2] - ez) > 9) return;   // behind you, or lost in the dark
+            gl.uniform3fv(FL.U.uAt, f); gl.uniform1f(FL.U.uSeed, i * 7.3 + 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          });
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        }
         // the air
         var pk = PKIND[Z.parts && Z.parts.kind] || PKIND.dust;
         if (!calm && cam.particles !== false) {
