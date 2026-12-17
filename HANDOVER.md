@@ -11,6 +11,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 ## Log
 
+### 2026-12-17 — Claude (collaboration)
+- **Minis 2.15.0:** redrew the constructs (sentinel, gargoyle, golem.clay, armour.animated) with their 4 hurt poses, and the colossus, who has none, on `claude/minis-2.15.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
+- **No runes, letters or emblems on any of them.** The golem's chest letters and the colossus's ring are gone. Don't bring them back.
+- Hold the Line's minis test passed on this library before merging.
+
 ### 2026-12-16 — Claude (collaboration)
 - **Minis 2.14.1:** took the mark off the colossus's chest, on `claude/colossus-mark`, at Pete's request. It closely matched the Odal rune, which Nazi units and neo-Nazi groups have used. It's now a plain, empty ring. **Never bring the old mark back.** The other 93 figures are unchanged.
 
