@@ -431,5 +431,30 @@ console.log('\n[MO9] the paws, after Hold the Line: one swipe for the lot');
      /function setPaws\(on\)/.test(src));
 }
 
+console.log('\n[MO10] a figure by the edge stays on the panel when it is struck');
+{
+  const at = src.indexOf('function stageKeepIn('), end = src.indexOf('/* ==== STAGE CORE END ==== */');
+  const keep = new Function(src.slice(at, end) + '\nreturn stageKeepIn;')();
+  const reach = { l: 60, r: 70, h: 180 };
+  let q = keep(400, -60, -0.5, reach, 800);
+  ok('in the middle the blow is untouched', q.dx === -60 && q.rot === -0.5);
+  // the outline it keeps in, worked out again here
+  const edges = (x, o, r) => { const c = Math.cos(o.rot), s = Math.sin(o.rot);
+    const xs = [[-r.l, 0], [-r.l, -0.6 * r.h], [-r.l / 2, -r.h], [r.r / 2, -r.h], [r.r, -0.6 * r.h], [r.r, 0]].map(p => x + o.dx + p[0] * c - p[1] * s);
+    return [Math.min(...xs), Math.max(...xs)]; };
+  let bad = '';
+  [390, 620, 1100].forEach(w => [20, 40, 65, 100].forEach(d => [0.05, 0.2, 0.54].forEach(rot => [10, 50, 82].forEach(dx => {
+    const a = edges(d, keep(d, -dx, -rot, reach, w), reach), b = edges(w - d, keep(w - d, dx, rot, reach, w), reach);
+    if (a[0] < 2.9 || a[1] > w || b[1] > w - 2.9 || b[0] < 0) bad = [w, d, rot, dx].join();
+  }))));
+  ok('by either edge it stays on, however hard the blow', !bad, bad);
+  q = keep(70, -60, -0.5, reach, 800);
+  ok('and is still seen to rock back', q.rot <= -0.5 * 0.32 && q.rot > -0.5);
+  q = keep(30, -20, -0.3, { l: 60, r: 70, h: 180 }, 100);
+  ok('one too wide for the panel is not thrown about', Math.abs(q.dx) <= 20);
+  ok('the stage uses it for every figure, but not one leaving the fight',
+     /at = stageKeepIn\(x, at\.dx, at\.rot, reach, c\.w\)/.test(src) && /!sp\.anims\.some\(function \(a\) \{ return STAGE_GONE\[a\.k\]; \}\)/.test(src));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
