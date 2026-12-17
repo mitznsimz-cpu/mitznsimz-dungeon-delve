@@ -500,14 +500,18 @@ console.log('\n[M12] 2.5.0: Hold the Line\'s female heroes, and poses by where t
   ok('so Wren is drawn as a woman now', !!wren && M.miniForHero(wren, R) === 'rogue.f');
   // facing: a pose has the foe at +x whichever way the figure stands
   const flipsP = (id, want, pose) => draw(id, { want: want, pose: pose }).g.calls.some(c => c[0] === 'scale' && c[1] === -1);
-  ok('a left-facing monster turns to face the party', flipsP('bear', 'right'));
-  ok('but its pose is not turned with it: hurt leans away from the party', !flipsP('bear', 'right', 'hurt'));
+  // since minis 2.19.0 no monster of ours is drawn facing left, but a pack's may be: a copy of the bear, marked as facing left
+  ok('every monster is drawn facing right', !Object.keys(ML).some(id => ML[id].faction === 'monster' && ML[id].face === 'left'));
+  ML['test.left'] = Object.assign({}, ML.bear, { face: 'left' });
+  ok('a left-facing monster turns to face the party', flipsP('test.left', 'right') && !flipsP('bear', 'right'));
+  ok('but its pose is not turned with it: hurt leans away from the party', !flipsP('test.left', 'right', 'hurt'));
   ok('the same for every left-facing figure with poses', own.filter(id => ML[id].face === 'left' && ML[id].poses).every(id =>
      Object.keys(ML[id].poses).every(p => !flipsP(id, 'right', p) && flipsP(id, 'left', p))));
   ok('a hero mid-move is mirrored toward the monsters on the left', flipsP('fighter.m', 'left', 'strike') && flipsP('rogue.f', 'left', 'hurt'));
   ok('the ranger too, though she stands facing left', !flipsP('ranger.m', 'left') && flipsP('ranger.m', 'left', 'strike'));
   ok('a monster mid-blow is not', !flipsP('goblin.chief', 'right', 'strike') && !flipsP('goblin', 'right', 'hurt'));
-  ok('a pose the figure lacks draws it plain, turned the plain way', !flipsP('colossus', 'right', 'hurt') && flipsP('bear', 'right', 'cast'));
+  ok('a pose the figure lacks draws it plain, turned the plain way', !flipsP('colossus', 'right', 'hurt') && flipsP('test.left', 'right', 'cast'));
+  delete ML['test.left'];
 }
 
 console.log('\n' + (fail?'FAILED':'PASSED') + ' — '+pass+' passed, '+fail+' failed\n');
