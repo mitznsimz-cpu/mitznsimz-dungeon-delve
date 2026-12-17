@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis 2.21.0:** redrew the props (ballista, barricade, caltrops, font.holy, oil.flask and the stand-in, proxy) with 5 hurt poses, on `claude/minis-2.21.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 88 figures are unchanged. **All 94 figures are redrawn now.** The caltrops are the only prop the Delve shows.
+- Hold the Line's minis test passed on this library before merging.
+
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis 2.20.0:** redrew the small creatures (imp, ember, wisp, gloom, grub, ooze.cube) with their 6 hurt poses, on `claude/minis-2.20.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 88 figures are unchanged. **Every hero and monster is redrawn now;** only the six props are left.
 - **The cube is see-through.** Keep its faces above about half strength: the corridor leaves out anything fainter, and an earlier draft lost its lid there.
 - Hold the Line's minis test passed on this library before merging.
