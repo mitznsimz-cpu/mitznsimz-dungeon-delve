@@ -285,6 +285,13 @@ console.log('\n[V15] the party on the other screens');
   ok('they leave nothing to chance, and read no pixels', !/Math\.random|Date\b|getImageData|https?:/.test(sc));
   const fd = fs.readFileSync('./msdd_finds.js', 'utf8'), FD = new Function(fd + '; return DelveFinds;')();
   ok('every kind of find has a picture, kept for playing offline, with nothing left to chance', ['fountain', 'altar', 'statue', 'remains', 'campsite', 'merchant', 'prisoner'].every(n => typeof FD[n] === 'function') && /'\.\/msdd_finds\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && !/Math\.random|Date\b|getImageData|https?:/.test(fd));
+  const ak = fs.readFileSync('./msdd_ashkeld.js', 'utf8'), AK = new Function(ak + '; return AshkeldScenes;')(), NINE = ['woman', 'well', 'cistern', 'chair', 'shrine', 'drowned', 'ossuary', 'scribe', 'nook'];
+  ok('so have the woman prisoner and the Ashkeld events', NINE.every(n => typeof AK[n] === 'function') && /'\.\/msdd_ashkeld\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && !/Math\.random|Date\b|getImageData|https?:/.test(ak));
+  {
+    const W = new Function(pf.slice(pf.indexOf('var WORDS ='), pf.indexOf('};', pf.indexOf('var WORDS =')) + 2) + ' return WORDS;')(), line = src.split('\n').find(l => l.startsWith('var BUNDLED_PACK = ')), pack = JSON.parse(line.slice(19).trim().replace(/;$/, ''));
+    const said = Object.values(pack.events).map(e => e.text).concat(...pack.floors.map(f => Object.values(f.features).map(x => x.text)));
+    ok('every Ashkeld event has its picture, by its exact words', Object.values(pack.events).every(e => W[e.text]) && Object.keys(W).every(t => said.includes(t)) && Object.values(W).every(n => AK[n] || FD[n]));
+  }
   ok('the cats keep only their own temple and shop', /!kp \|\| kp === cat/.test(src));
   ok('the testing buttons sit below the pinned row, not in it', /row\.parentNode\.insertBefore\(wrap, row\.nextSibling\)/.test(src) && !/#startRow \.tp-row/.test(src));
   ok('a figure that only stands there has no poses made', /look\.still = !cst/.test(src) && /!look\.still/.test(fs.readFileSync('./msdd_relief.js', 'utf8')));
