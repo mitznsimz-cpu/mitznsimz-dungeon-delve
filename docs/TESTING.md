@@ -28,7 +28,7 @@ That's it.
 | `docs/pack_authoring.md` | How to write a pack: terrain, traps, finds, mechanisms, habitats, miniatures and the rest |
 | `tests/run_gate.sh` | Runs every harness in order. Your pre-commit check |
 | `msdd_party_balance.js` | The party balance test: plays the campaign and an 8-floor delve with 13 party mixes and prints how each fares. `node msdd_party_balance.js` (about 15 seconds). Not part of the gate |
-| `mitznsimz_minis.js` | The miniatures library shared with Hold the Line (2.16.0: 94 figures and 133 poses). The game needs it: since minis 2.6.0 the page loads this file, where before it carried its own copy |
+| `mitznsimz_minis.js` | The miniatures library shared with Hold the Line (2.17.0: 94 figures and 133 poses). The game needs it: since minis 2.6.0 the page loads this file, where before it carried its own copy |
 | `tests/harness_*.js` | 30 runners. `run` covers the run record, unlocks, class variants, loot rarities and the zone pick. `view3d` covers the zones, the floor built in 3D and the hand-over between the views. `minis` covers the shared miniature library, `terrain` the floor's second layer, `campaign` saves, the town and banter, `motion` the fight animation, `bestiary` habitats and the creatures that live in them, `sound` sound.js and the game's settings, `dungeon` traps, chests, finds, mechanisms and the generator's dressing, `rogue` the Rogue, locks, signature moves, tools, spells and rings |
 
 
@@ -82,7 +82,8 @@ orc champion, brigand and brigand archer. Minis 2.13.0 redrew the wolf, warren h
 rat, spider and serpent, which now face right. Minis 2.14.0 redrew the lich, vampire,
 necromancer, renegade mage and fallen priest. Minis 2.15.0 redrew the iron sentinel, gargoyle,
 clay golem, stone colossus and animated armour. Minis 2.16.0 redrew the wight, mummy,
-crypt warden, bone titan and shade.
+crypt warden, bone titan and shade. Minis 2.17.0 redrew the red dragon, medusa, mimic, deep
+horror and salamander.
 The renders made from STL files are on the back burner until the original
 sculptors give permission: the game no longer ships them, the pack no longer
 names them, and they stay off. The machinery is still there, so an asset file

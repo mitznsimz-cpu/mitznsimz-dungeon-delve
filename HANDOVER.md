@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis 2.17.0:** redrew the famous monsters (dragon.red, medusa, mimic, salamander) with their 5 poses, and the horror, who has none, on `claude/minis-2.17.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names; the other 89 figures are unchanged.
+- Hold the Line's minis test passed on this library before merging.
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis 2.16.0:** redrew the rest of the undead (wight, mummy, crypt.warden, bone.titan, shade) with their 7 poses, on `claude/minis-2.16.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Same ids, sizes, bases and pose names.
 - **The crosses on paladin.m, paladin.f and priest.m are paw prints now,** standing and posed, at Pete's request. Don't bring the crosses back. priest.f never had one: her staff has a star.
 - The other 86 figures are unchanged. Hold the Line's minis test passed on this library before merging.
