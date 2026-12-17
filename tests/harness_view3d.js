@@ -284,7 +284,7 @@ console.log('\n[V15] the party on the other screens');
   ok('the three scenes are there, and kept for playing offline', ['gate', 'temple', 'shop'].every(n => typeof S[n] === 'function') && /'\.\/msdd_scenes\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && src.indexOf('<script src="msdd_scenes.js">') > 0);
   ok('they leave nothing to chance, and read no pixels', !/Math\.random|Date\b|getImageData|https?:/.test(sc));
   const fd = fs.readFileSync('./msdd_finds.js', 'utf8'), FD = new Function(fd + '; return DelveFinds;')();
-  ok('five finds have a picture, kept for playing offline, with nothing left to chance', ['fountain', 'altar', 'statue', 'campsite', 'merchant'].every(n => typeof FD[n] === 'function') && /'\.\/msdd_finds\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && !/Math\.random|Date\b|getImageData|https?:/.test(fd));
+  ok('every kind of find has a picture, kept for playing offline, with nothing left to chance', ['fountain', 'altar', 'statue', 'remains', 'campsite', 'merchant', 'prisoner'].every(n => typeof FD[n] === 'function') && /'\.\/msdd_finds\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && !/Math\.random|Date\b|getImageData|https?:/.test(fd));
   ok('the cats keep only their own temple and shop', /!kp \|\| kp === cat/.test(src));
   ok('the testing buttons sit below the pinned row, not in it', /row\.parentNode\.insertBefore\(wrap, row\.nextSibling\)/.test(src) && !/#startRow \.tp-row/.test(src));
   ok('a figure that only stands there has no poses made', /look\.still = !cst/.test(src) && /!look\.still/.test(fs.readFileSync('./msdd_relief.js', 'utf8')));

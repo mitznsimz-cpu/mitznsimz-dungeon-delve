@@ -273,6 +273,8 @@ console.log('\n[D6] the neutral finds');
   const riddle = { q: 'What walks on four legs?', answers: ['A table', 'A dog'], right: 1 };
   const st = T.neutralEvent({ type: 'statue', riddle: riddle, text: 'A stone sphinx.' }, ctx('1,1'));
   ok('a find with its own words has no stock picture, one with ours does', !st.pic && T.neutralEvent({ type: 'statue' }, ctx('1,1')).pic.name === 'statue');
+  const cells = []; for (let i = 0; i < 60; i++) cells.push(T.neutralEvent({ type: 'prisoner' }, ctx(i + ',3'))); const who = e => e.choices[0].effects[0].name, men = ['Brannoc', 'Wyn', 'Hask', 'Orrin'];
+  ok('the bearded prisoner is shown for a man\'s name only', cells.every(e => !!e.pic === men.includes(who(e))) && cells.some(e => e.pic) && cells.some(e => !e.pic));
   ok('a merchant is shown as whoever stands there', T.neutralEvent({ type: 'merchant', text: 'Trade.', mini: 'goblin', stock: ['it.torch'] }, ctx('1,1')).pic.figure === 'goblin');
   ok('a statue asks its own riddle, after its own words', /^A stone sphinx\. Words are cut into the plinth: "What walks/.test(st.text), st.text);
   const right = T.applyEffects(party(1), st.choices[1].effects, T.makeRng(1));
