@@ -650,7 +650,7 @@ figure is about one unit tall.
 | `top` | where the shading starts (default the top of the figure) |
 | `face` | `right` (default: weapon toward +x) or `left`; the game turns it to face the fight |
 | `material` | what it is made of: `metal`, `bone`, `stone`, `ooze`, `flesh` (default), `ember`, `spirit` or `wood`. It decides what flies off it when struck, the sound of the blow, and how it goes when it dies: spirits drift away, oozes melt, stone (and any `construct`) crumbles, the rest fall over |
-| `poses` | other stances, `{ "strike": [ops], "cast": [ops] }`, worn mid-move in a fight; `strike`, `cast`, `hurt` and `guard` are used |
+| `poses` | other stances, `{ "strike": [ops], "cast": [ops] }`, worn mid-move in a fight; `strike`, `cast`, `breath`, `hurt` and `guard` are used (`breath` is for a ranged fire attack by a monster that isn't a caster) |
 
 | Op | Meaning |
 | --- | --- |

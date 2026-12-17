@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-B4lz87mEbam8Pghz0BRYGOQVCnrPXK6VImlRt/yozso='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+ab8ppoAV4/u+5yNX6IcJrmNe0meJZdXgBTPg+YisFk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -4762,6 +4762,10 @@ function stageTurn(input) {
     } else {
       var fl = 0.3, flies = e.element === 'fire' ? 'fireball' : (e.caster || e.element) ? 'bolt' : 'arrow';
       add(t, { kind: 'anim', key: e.by, anim: { k: e.caster ? 'cast' : 'recoil', dur: 0.3, vx: dir, vy: 0, lean: dir } });
+      // fire that is not a spell is breathed: a dragon opens its mouth for it. A
+      // figure with no breath pose stands as it did; motion ignores a bare pose
+      if (e.element === 'fire' && !e.caster && e.reach === 'ranged')
+        add(t, { kind: 'anim', key: e.by, anim: { k: 'pose', pose: 'breath', dur: 0.6 } });
       add(t + 0.05, { kind: 'fx', fx: { k: flies, dur: fl, from: e.by, to: e.on, sign: dir, miss: e.hit ? 0 : 1 } });
       sound(t + 0.05, flies === 'arrow' ? 'twang' : 'whoosh', flies === 'arrow' ? 0.8 : 0.6);
       at = t + 0.05 + fl;
@@ -8731,6 +8735,7 @@ var STAGE_GONE = { topple: 1, drift: 1, crumble: 1, melt: 1, swat: 1, fade: 1 };
 function stagePoseOf(sp, now) {
   for (var i = sp.anims.length - 1; i >= 0; i--) {
     var a = sp.anims[i];
+    if (a.k === 'pose' && now >= a.t0 && now < a.t0 + a.dur) return a.pose;
     if (STAGE_POSES[a.k] && now >= a.t0 && now < a.t0 + a.dur) return STAGE_POSES[a.k];
   }
   return null;
