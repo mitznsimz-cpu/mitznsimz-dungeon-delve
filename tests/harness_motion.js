@@ -456,5 +456,20 @@ console.log('\n[MO10] a figure by the edge stays on the panel when it is struck'
      /at = stageKeepIn\(x, at\.dx, at\.rot, reach, c\.w\)/.test(src) && /!sp\.anims\.some\(function \(a\) \{ return STAGE_GONE\[a\.k\]; \}\)/.test(src));
 }
 
+console.log('\n[MO11] a dragon opens its mouth to breathe');
+{
+  const f = (bp, mat) => ({ bp, gone: false, boss: false, construct: false, mat: mat || 'flesh' });
+  const sn = (foes) => ({ foes, party: [20, 20, 9, 9], logLen: 0, partyMat: ['metal', 'metal', 'cloth', 'cloth'] });
+  const turn = (b, a, ev, extra) => S.stageTurn(Object.assign({ events: ev, actor: null, before: sn(b), after: sn(a), paw: 0 }, extra || {}));
+  const ev = o => Object.assign({ kind: 'foehit', text: 'x', by: 'a', on: 'p0', roll: 15, reach: 'ranged', hit: true, dmg: 4 }, o);
+  const poses = o => turn({ a: f(9) }, { a: f(9) }, [ev(o)]).cues.filter(c => c.kind === 'anim' && c.anim.k === 'pose');
+  const p = poses({ element: 'fire' });
+  ok('a ranged fire attack wears the breath pose', p.length === 1 && p[0].key === 'a' && p[0].anim.pose === 'breath' && p[0].anim.dur >= 0.35);
+  ok('a firebolt that is a spell does not', !poses({ element: 'fire', caster: true }).length);
+  ok('nor does a bite, an arrow or lightning', !poses({ element: 'fire', reach: 'melee' }).length && !poses({}).length && !poses({ element: 'lightning' }).length);
+  ok('the red dragon has the pose to wear', /"dragon\.red": \{"breath":/.test(MINIS));
+  ok('the stage reads a bare pose', /if \(a\.k === 'pose' && now >= a\.t0 && now < a\.t0 \+ a\.dur\) return a\.pose;/.test(src));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
