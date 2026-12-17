@@ -20,6 +20,7 @@ Or download the repo and double-click `index.html`. It plays offline once loaded
 - **A town** where Mitz keeps the temple and Simz the shop.
 - **Fights you can feel:** wind-ups, hit-stop, a tumbling d20, and sounds made in the browser, with no audio files.
 - **A corridor in true 3D (v6.0):** torchlight that falls off, stone with real relief, shadows, and paper-thick minis on bases. Sixteen zones, each with its own stone, covering and light: damp halls, sewers, sunken halls, lava forges, frost vaults, crypts, an ossuary and more. Moving is still one square at a time. Without WebGL 2 it draws the classic 2D view.
+- **Fights where you stand:** a fight has the corridor you're in behind it, whatever the zone. Settings can turn it off.
 - **Saves:** it autosaves as you go. You can export a whole game to a file and carry on on another device.
 
 ## Controls

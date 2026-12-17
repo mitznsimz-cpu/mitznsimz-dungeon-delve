@@ -146,5 +146,26 @@ console.log('\n[V7] the floor in play keeps its zone (v7.4.1)');
   G.loadPack(G.BUNDLED_PACK);
 }
 
+console.log('\n[V8] the corridor behind the fight');
+{
+  const { facing, dim } = V.backdrop;
+  // a map of open steps: 'x,y' -> the ways you can go
+  const on = m => (x, y, d) => (m[x + ',' + y] || []).indexOf(d) >= 0;
+  ok('open ahead: it looks where you look', facing(2, 2, 0, on({ '2,2': [0, 1], '3,2': [1], '4,2': [1] })) === 0);
+  ok('a wall in your face: it looks down the longest way', facing(2, 2, 0, on({ '2,2': [1, 2, 3], '2,3': [], '3,2': [1], '4,2': [1], '1,2': [] })) === 1);
+  ok('all the same: back the way you came', facing(2, 2, 1, on({ '2,2': [0, 2, 3] })) === 3);
+  ok('shut in on every side: it still answers', [0, 1, 2, 3].indexOf(facing(2, 2, 1, on({}))) >= 0);
+  ok('a bright place is darkened more, never to nothing', dim(120) > dim(60) && dim(60) > dim(20) && dim(1) >= 0.3 && dim(255) <= 0.8);
+  const take = src.slice(src.indexOf('function takeBackdrop()'), src.indexOf('/* the 3D view moves on its own'));
+  ok('only with the 3D view, and only if the setting is on', /PREFS\.backdrop === false \|\| !v3dActive\(\)/.test(take));
+  ok('it never stops a fight from starting', /catch \(e\) \{ BACKDROP = null; \}/.test(take));
+  ok('a shut or hidden door counts as a wall', /hooks\.door\(key, ft\) === 'open'/.test(take));
+  ok('each fight takes its own, and it goes when the fight does', /stageReset\(\);\s+takeBackdrop\(\);/.test(src.slice(src.indexOf('function startCombat('), src.indexOf('function endCombat('))) &&
+     /function stageReset\(\) \{\s+BACKDROP = null;/.test(src));
+  ok('a setting of its own, on unless switched off', /id="backdropToggle"/.test(src) && /if \(p && p\.backdrop === false\) d\.backdrop = false;/.test(src));
+  const v3 = fs.readFileSync('./msdd_view3d.js', 'utf8'), st = v3.slice(v3.indexOf('still: function (cam)'), v3.indexOf('render: function (cam)'));
+  ok('the still has nobody in it, and puts everyone back', /figures = \[\]; redo\(\);/.test(st) && /finally \{ figures = who; redo\(\); \}/.test(st));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

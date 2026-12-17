@@ -562,12 +562,18 @@ the party is a shade dimmer, and "Ansel's turn" in the header, larger, with a
 pulse on each new turn. Reduced motion keeps all of it, without the pop and the
 pulse. The look runner checks it under [L34].
 
-The `view3d` runner (48 checks) builds every Ashkeld floor and a six-floor
+The `view3d` runner (71 checks) builds every Ashkeld floor and a six-floor
 delve in node, with no WebGL: a ceiling over every open square, a wall on every
 walled edge, a leaf for every door; an open door, a found seam, an opened chest
 and a beaten group each change what is built; every zone names materials,
 water, particles and clutter that exist; and the game's hand-over and fallback
 are in place.
+
+**The corridor behind a fight** (December 2026). `takeBackdrop()` takes one picture of the 3D
+view as a fight starts, with no minis in it, and `drawFoes()` draws it darkened behind the figures.
+[V8] covers which way it looks, how far it darkens, the setting, and that it can never stop a fight.
+By hand: fight with a wall in front, in a bright zone (frost, tomb) and a dark one (infernal), with
+the setting off, and with the 3D view off.
 
 ### Ambush (v5.4)
 

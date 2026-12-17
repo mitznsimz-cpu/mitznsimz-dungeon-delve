@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+ab8ppoAV4/u+5yNX6IcJrmNe0meJZdXgBTPg+YisFk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mQG1suOgH1RBhl4WCm2iYnEuGdZVfxouFD4ICKa3gew='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -748,6 +748,7 @@
       <button id="pawsToggle" aria-pressed="true">Cat paws: on</button>
       <button id="hintsToggle" aria-pressed="true">Hints: on</button>
       <button id="view3dToggle" aria-pressed="true">3D view: on</button>
+      <button id="backdropToggle" aria-pressed="true">Fight backdrop: on</button>
       <button id="hintsReset" title="Show every first-time hint again">Show hints again</button>
     </div>
     <div id="settingsNote" class="meta"></div>
@@ -8686,6 +8687,7 @@ function stageMat(x) {
 }
 
 function stageReset() {
+  BACKDROP = null;
   if (STAGE.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(STAGE.raf);
   STAGE.raf = 0; STAGE.playing = false; STAGE.sprites = {}; STAGE.pos = {}; STAGE.busyUntil = 0;
   STAGE.view = { fx: [], pops: [], coins: [], impacts: [] };
@@ -8981,6 +8983,7 @@ function drawFoes() {
   bg.addColorStop(0, PAL.pitch);
   bg.addColorStop(1, hexMix(PAL.ink, PAL.pitch, 0.4));
   g.fillStyle = bg; g.fillRect(0, 0, c.w, c.h);
+  var placed = !!BACKDROP && MSDD3D.backdrop.draw(BACKDROP, g, c.w, c.h);
 
   var mid = c.w * 0.5;
 
@@ -9146,6 +9149,7 @@ function drawFoes() {
     g.fillStyle = hot ? PAL.gold : PAL['text-dim'];
     g.font = (hot ? 'bold ' : '') + LBL + 'px ui-monospace, Menlo, monospace';
     g.textAlign = 'center';
+    if (placed) { g.strokeStyle = 'rgba(8,6,10,0.85)'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(text, x, ground + 9 + LBL + under); }
     g.fillText(text, x, ground + 9 + LBL + under);
     g.textAlign = 'left';
   }
@@ -9736,6 +9740,7 @@ function startCombat(monsterId, group, opts) {
   }
   selFoe = 0;
   stageReset();
+  takeBackdrop();
   document.getElementById('combat').classList.toggle('zoom', !reduceMotion);   // v5.2
   document.getElementById('combat').classList.add('on');
   renderCombat();
@@ -11073,6 +11078,7 @@ function loadPrefs() {
       else if (k === 'hintsSeen') { if (typeof v === 'object' && !Array.isArray(v)) { d.hintsSeen = {}; Object.keys(v).forEach(function (h) { if (!badKey(h) && (typeof v[h] === 'number' || typeof v[h] === 'boolean')) d.hintsSeen[h] = v[h]; }); } }
       else if (typeof v === 'boolean') d[k] = v;
     });
+    if (p && p.backdrop === false) d.backdrop = false;        // kept only when switched off
   } catch (e) { /* a private window: the defaults */ }
   return d;
 }
@@ -11169,6 +11175,12 @@ function renderSettings() {
     var can3 = typeof MSDD3D !== 'undefined' && MSDD3D.supported() && V3D !== false;
     v3b.textContent = '3D view: ' + (can3 ? (PREFS.view3d !== false ? 'on' : 'off') : 'not on this device');
     v3b.setAttribute('aria-pressed', String(can3 && PREFS.view3d !== false)); v3b.disabled = !can3;
+  }
+  var bd = document.getElementById('backdropToggle');
+  if (bd) {                                                   // a picture of the 3D view, so it needs that view
+    var canB = !!(v3b && !v3b.disabled && PREFS.view3d !== false);
+    bd.textContent = 'Fight backdrop: ' + (canB ? (PREFS.backdrop !== false ? 'on' : 'off') : 'needs the 3D view');
+    bd.setAttribute('aria-pressed', String(canB && PREFS.backdrop !== false)); bd.disabled = !canB;
   }
   var pw = document.getElementById('pawsToggle');
   if (pw) {
@@ -12823,6 +12835,20 @@ function v3dDraw() {
     var mp = Math.min(1, (performance.now() - LOOT.t0) / 1000 / LOOT.dur);
     if (mp > 0.7) { g.globalAlpha = (mp - 0.7) / 0.3 * 0.35; g.fillStyle = PAL.red; g.fillRect(0, 0, w, hh); g.globalAlpha = 1; }
   }
+}
+/* the corridor you are standing in, behind the fight (MSDD3D.backdrop); null: a plain stage */
+var BACKDROP = null;
+function takeBackdrop() {
+  BACKDROP = null;
+  if (PREFS.backdrop === false || !v3dActive()) return;
+  try {
+    if (V3D_FLOOR !== floor) { V3D.setFloor(floor, v3dZone(floor), v3dHooks()); V3D_FLOOR = floor; }
+    var hooks = v3dHooks();
+    BACKDROP = MSDD3D.backdrop.take(V3D, v3dCam(), pos, function (x, y, d) {
+      var key = (x + FWD[d][0]) + ',' + (y + FWD[d][1]), ft = floor.features[key];
+      return canStep(floor.cells, x, y, d) && (!ft || !/door/i.test(ft.type) || hooks.door(key, ft) === 'open');
+    });
+  } catch (e) { BACKDROP = null; }                            // a fight never waits on its scenery
 }
 /* the 3D view moves on its own (flame, water, dust), so it draws every frame
    while the dungeon is what you are looking at */
@@ -15114,6 +15140,10 @@ document.getElementById('motionToggle').addEventListener('click', function () { 
 document.getElementById('pawsToggle').addEventListener('click', function () { setPaws(PREFS.paws === false); });
 document.getElementById('hintsToggle').addEventListener('click', function () {
   PREFS.hints = PREFS.hints === false; if (!PREFS.hints) hintQueue = []; savePrefs(); renderSettings(); showHint();
+});
+document.getElementById('backdropToggle').addEventListener('click', function () {
+  if (PREFS.backdrop === false) delete PREFS.backdrop; else PREFS.backdrop = false;
+  savePrefs(); renderSettings();
 });
 document.getElementById('view3dToggle').addEventListener('click', function () {
   PREFS.view3d = PREFS.view3d === false; savePrefs(); renderSettings(); V3D_FLOOR = null; drawView();

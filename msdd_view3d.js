@@ -729,6 +729,16 @@
       },
       stats: function () { var n = 0; Object.keys(meshes).forEach(function (k) { n += meshes[k].n; }); return { tris: n / 3, lamps: lamps.length, minis: figures.length, doors: doorMeshes.length, zone: zoneKey }; },
       lost: function () { return lost; },
+      // one picture of the place with nobody standing in it, for the fight's backdrop.
+      // The canvas is only good until the browser next paints: copy it at once.
+      still: function (cam) {
+        if (lost || !F) return null;
+        var who = figures, redo = function () { shadowStale = true; Object.keys(lampShadow).forEach(function (k) { lampShadow[k].stale = true; }); };
+        figures = []; redo();
+        cam.still = true;
+        try { api.render(cam); } finally { figures = who; redo(); }
+        return lost ? null : canvas;
+      },
       render: function (cam) {
         if (lost || !F) return;
         var dpr = Math.max(0.3, Math.min(cam.dpr || 1, 2)), W = Math.max(1, Math.round(canvas.clientWidth * dpr)), Hc = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -814,7 +824,7 @@
         };
         var emitC = Z.cover.emit !== '#000000' ? Z.cover.emit : Z.lamp;
         flat('iron', '#3a3836', null, 0.5); flat('chain', '#3a3836', null, 0.6); flat('recess', '#000000');
-        flat('flame', '#000000', lin(Z.lamp, 3.0 * flick));
+        flat('flame', '#000000', cam.still ? lin('#ff7a18', 0.45) : lin(Z.lamp, 3.0 * flick));   // in a darkened still, white flames would turn grey
         flat('bone', '#d9ccad', null, 0.2); flat('clay', '#8a5a3a', null, 0.15); flat('stem', '#d8d0c0');
         flat('cap', '#20302c', lin(emitC, 1.2), 0.3); flat('crystal', '#5a3a8a', lin(emitC, 1.4), 1.0);
         flat('glow', '#000000', lin('#ffc860', 1.6 * flick)); flat('fountain', '#0c2a3a', lin('#3a90c0', 0.5), 1.5);
@@ -888,5 +898,50 @@
     return api;
   }
 
-  root.MSDD3D = { supported: supported, create: create, plan: plan, zoneFor: zoneFor, Geo: Geo, GEO_NAMES: GEO_NAMES };
+  /* ---- a fight's backdrop: the corridor the party is standing in ----
+     One still of the view, taken as a fight starts, with no minis in it. It is
+     darkened so the figures and the words stand clear, and kept until the
+     fight ends. The game decides when; without the 3D view its stage is plain. */
+  var STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  var backdrop = {
+    // Which way to look: ahead, unless a wall or a shut door is in your face; then
+    // down the longest open way, the way you came if nothing is longer.
+    facing: function (x, y, f, open) {
+      var run = function (d) { var n = 0, cx = x, cy = y; while (n < 4 && open(cx, cy, d)) { cx += STEP[d][0]; cy += STEP[d][1]; n++; } return n; };
+      if (run(f) > 0) return f;
+      return [2, 1, 3].map(function (t) { return (f + t) % 4; }).reduce(function (best, d) { return run(d) > run(best) ? d : best; }, (f + 2) % 4);
+    },
+    // How much to darken a place this bright (0 to 255), so every zone ends up much the same.
+    dim: function (lum) { return Math.max(0.30, Math.min(0.80, 1 - 30 / Math.max(1, lum))); },
+    take: function (view, cam, pos, open) {
+      cam.x = pos.x; cam.z = pos.y; cam.yaw = backdrop.facing(pos.x, pos.y, pos.f, open) * Math.PI / 2;
+      cam.loot = null; cam.pitch = cam.nudge = cam.bob = 0; cam.dpr = Math.min(1.5, Math.max(1, cam.dpr));
+      var from = view.still(cam);
+      if (!from || from.width < 60 || from.height < 60) return null;
+      var pic = document.createElement('canvas'); pic.width = from.width; pic.height = from.height; pic.getContext('2d').drawImage(from, 0, 0);
+      var t = document.createElement('canvas'); t.width = t.height = 16;
+      var g = t.getContext('2d'); g.drawImage(pic, 0, 0, 16, 16);
+      var px = g.getImageData(0, 0, 16, 16).data, sum = 0;
+      for (var i = 0; i < px.length; i += 4) sum += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+      return { pic: pic, lum: sum / 256, baked: null, bmp: null, w: 0, h: 0 };
+    },
+    draw: function (B, g, w, h) {
+      var cw = g.canvas.width, ch = g.canvas.height;
+      if (!B.baked || B.w !== cw || B.h !== ch) {               // once for each size of the stage, then one draw a frame
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        var b = c.getContext('2d', { alpha: false }), k = Math.max(cw / B.pic.width, ch / B.pic.height), pw = B.pic.width * k, ph = B.pic.height * k;
+        b.drawImage(B.pic, (cw - pw) / 2, (ch - ph) / 2, pw, ph);
+        var d = backdrop.dim(B.lum), v = b.createLinearGradient(0, 0, 0, ch);
+        [[0, 0.22], [0.35, 0.04], [0.66, 0], [0.78, 0.10], [0.86, 0.18], [1, 0.34]].forEach(function (q) { v.addColorStop(q[0], 'rgba(8,6,10,' + Math.min(0.92, d + q[1]).toFixed(3) + ')'); });
+        b.fillStyle = v; b.fillRect(0, 0, cw, ch);
+        B.baked = c; B.w = cw; B.h = ch; B.bmp = null;
+        // Safari is slow to draw one canvas onto another: a bitmap of it, when ready
+        if (typeof createImageBitmap === 'function') createImageBitmap(c).then(function (m) { if (B.baked === c) B.bmp = m; }, function () {});
+      }
+      g.drawImage(B.bmp || B.baked, 0, 0, w, h);
+      return true;
+    }
+  };
+
+  root.MSDD3D = { backdrop: backdrop, supported: supported, create: create, plan: plan, zoneFor: zoneFor, Geo: Geo, GEO_NAMES: GEO_NAMES };
 })(typeof window !== 'undefined' ? window : this);
