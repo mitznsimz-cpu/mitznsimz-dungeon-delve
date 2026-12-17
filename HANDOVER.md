@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **New furniture in the corridor,** on `claude/furniture`: the chest and its lid, teleporter, staff, altar, shrine, lever and both stairs. OpenAI designed them, Claude adjusted them, and Pete approved them. They're in the new `msdd_furniture.js`; a piece that's missing or fails is drawn the old way.
+- **Facing:** `waysIn()` finds the way back to the entrance, and a piece faces it, so a chest opens towards you. Before, a chest could have its hinge at the front. Stairs and levers still follow their walls.
+- **New materials in the view:** `brass`, `gem` (the zone's magic colour, or blue) and `oak`. A flame can have a size. Stairs wear the walls' stone. New tests: [V12]. Rules, saves and the 2D view are unchanged.
+
+### 2026-12-17 — Claude (collaboration)
 - **The corridor's minis look three-dimensional,** on `claude/relief`. Pete approved it. OpenAI wrote the new `msdd_relief.js` and Claude tuned it: depth part by part from a figure's own shapes, less painted light, and a shine for each material. `miniFor()` uses it, and falls back to the old `reliefOf()` without it.
 - **The minis' shader:** less fill light, so the torch side and the dark side differ; a shine per figure (`uGloss`); outlines and the card's edge don't shine. New tests: [V11]. Fights, the 2D view and Hold the Line are unchanged.
 - To try other settings, use the lighting lab in the collaboration repo.

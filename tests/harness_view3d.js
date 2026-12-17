@@ -204,5 +204,34 @@ console.log('\n[V11] the minis have depth');
   ok('outlines and the card\'s edge do not shine', /uGloss\.y \* \(1\.0 - uEdge\) \* min\(1\.0, dot\(base/.test(v3));
 }
 
+console.log('\n[V12] the corridor\'s furniture');
+{
+  const PIECES = ['chest', 'teleporter', 'staff', 'altar', 'shrine', 'lever', 'stairsUp', 'stairsDown'];
+  // one open square in rock, with the piece in it and the walls you ask for
+  const spot = (t, open, hooks) => { const cells = new Array(9).fill(31); const bit = [1, 2, 4, 8]; cells[4] = 15; open.forEach(d => { const nx = 1 + [0, 1, 0, -1][d], ny = 1 + [-1, 0, 1, 0][d]; cells[4] &= ~bit[d]; cells[ny * 3 + nx] = 15 & ~bit[(d + 2) % 4]; });
+    return V.plan({ id: 'spot', w: 3, h: 3, cells, features: { '1,1': { type: t } }, terrain: {} }, M.ZONES.damp, Object.assign({ torch: () => false }, hooks || {})); };
+  const total = P => Object.values(P.geo).reduce((a, g) => a + g.count(), 0) + P.stairs.reduce((a, d) => a + d.geo.count(), 0);
+  const plain = {}; PIECES.forEach(t => { plain[t] = total(spot(t, [2])); });                     // without the file: the old pieces
+  require('../msdd_furniture.js');
+  const fs2 = fs.readFileSync('./msdd_furniture.js', 'utf8'), v3 = fs.readFileSync('./msdd_view3d.js', 'utf8');
+  ok('loaded before the view, and kept for playing offline', src.indexOf('msdd_furniture.js') > 0 && src.indexOf('msdd_furniture.js') < src.indexOf('src="msdd_view3d.js"') && /'\.\/msdd_furniture\.js'/.test(fs.readFileSync('./sw.js', 'utf8')));
+  ok('every piece is there, and is not the old one', PIECES.every(t => typeof global.MSDDFurniture[t] === 'function' && total(spot(t, [2])) !== plain[t]));
+  const used = { spent: () => true, leverOn: () => true }, all = []; PIECES.forEach(t => [[2], [0], [1], [3], [0, 2], [1, 3], [0, 1, 2, 3]].forEach(o => [null, used].forEach(h => all.push([t, spot(t, o, h)]))));
+  ok('from every side, used or not, every point is a number', all.every(([, P]) => Object.values(P.geo).concat(P.stairs.map(d => d.geo)).every(g => g.v.every(Number.isFinite))));
+  ok('and each stays light', all.every(([, P]) => total(P) / 3 < 1700), all.map(([t, P]) => t + ':' + Math.round(total(P) / 3)).sort().slice(-1)[0]);
+  ok('a chest has one lid, over its body, and says if it is open', [null, used].every(h => { const P = spot('chest', [2], h); return P.lids.length === 1 && P.lids[0].x === 1 && P.lids[0].z === 1 && P.lids[0].open === !!h; }));
+  ok('the staff is gone once it is taken, and its holder stays', total(spot('staff', [2], used)) < total(spot('staff', [2])) && total(spot('staff', [2], used)) > total(spot('none', [2])));
+  ok('the altar\'s flames go out', spot('altar', [2]).flames.length === 3 && spot('altar', [2], used).flames.length === 0);
+  ok('stairs are a piece of their own, so they can be left out while you stand on them', ['stairsUp', 'stairsDown'].every(t => spot(t, [2]).stairs.length === 1));
+  ok('a dead end\'s piece faces the way in', [0, 1, 2, 3].every(d => V.frontOf('chest', [0, 1, 2, 3].filter(q => q !== d)) === d && V.frontOf('stairsUp', [0, 1, 2, 3].filter(q => q !== d)) === d));
+  ok('in the open, it faces the way you come from the entrance', V.frontOf('chest', [], 3) === 3 && V.frontOf('chest', [3], 3) !== 3 && V.frontOf('chest', [], undefined) === 2);
+  FLOORS.forEach(f => { const F = G.packFloor(f.id), way = V.waysIn(F); ok(f.id + ': every chest faces an open side', Object.keys(F.features).filter(k => F.features[k].type === 'chest' && way[k] != null).every(k => { const [x, y] = k.split(',').map(Number); return !(F.cells[y * F.w + x] & [1, 2, 4, 8][way[k]]); })); });
+  ok('a lever has its back to a wall', [0, 1, 2, 3].every(d => V.frontOf('lever', [d]) === (d + 2) % 4));
+  const keep = global.MSDDFurniture.altar; global.MSDDFurniture.altar = () => { throw new Error('x'); };
+  ok('a piece that fails is drawn the old way', total(spot('altar', [2])) === plain.altar); global.MSDDFurniture.altar = keep;
+  ok('nothing random', !/Math\.random|Date\.now/.test(fs2));
+  FLOORS.forEach(f => { const P = V.plan(G.packFloor(f.id), M.ZONES[f.zone] || M.ZONES.damp, {}); ok(f.id + ': the whole floor builds with it', Object.values(P.geo).every(g => g.v.every(Number.isFinite))); });
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
