@@ -1,4 +1,4 @@
-// Mitz & Simz: Dungeon Delve. The minis' relief, for the 3D corridor (msdd_view3d.js).
+// Mitz & Simz: Dungeon Delve. The minis' relief, for the 3D corridor (msdd_view3d.js) and the fights (light, below).
 // Written by OpenAI and tuned by Claude, December 2026. No libraries, nothing random: a figure always comes out the same.
 // From a figure's own shapes it makes: normal (which way each pixel faces, part by part, so a shield, an arm and a chest
 // each have their own roundness), colour (the figure with less painted light in it, so the torch does the lighting)
@@ -321,5 +321,63 @@
         spec:{sharp:g[0],strong:g[1]}
       };
     }
+  };
+
+  /* ---- the fights: the same relief, lit once and kept (December 2026) ----
+     A fight's figures are flat pictures, so the light is baked in: from the top left and in front, whichever way a
+     figure is turned (a mirrored one is lit from its other side first). The base is drawn as it always was.
+     spr: the library's own sprite; look: its options; MM: the library. Gives a sprite to draw instead, or spr itself if
+     anything fails. The first time a figure is drawn plain, its poses are made ready in the gaps, one at a time. */
+  var LIT = {}, LIT_N = 0, LIT_MAX = 90, WAIT = [], waiting = 0;
+  function unit3(x, y, z) { var l = Math.sqrt(x * x + y * y + z * z); return [x / l, y / l, z / l]; }
+  function tintOf(look) {                       // '#rrggbb' or 'rgb(r, g, b)': the game's own colours come as either
+    var t = String(look.tint || ''), m = /^#(..)(..)(..)$/.exec(t), c = m ? m.slice(1).map(function (x) { return parseInt(x, 16); }) : (t.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+    var a = c.length === 3 ? (look.tintAmount == null ? 1 : look.tintAmount) : 0;
+    return [0, 1, 2].map(function (i) { return a ? 1 - a + a * c[i] / 255 : 1; });
+  }
+  function bake(spr, look, flip, MM) {
+    var sc = MM.library[spr.id], w = spr.cv.width, h = spr.cv.height, u = spr.tier, lw = Math.max(1.1 / u, 0.014);
+    var def = { ops: JSON.parse(JSON.stringify(spr.pose ? sc.poses[spr.pose] : sc.ops)), material: sc.material, faction: sc.faction, rx: sc.rx, top: sc.top, base: false };
+    var fig = canvas(w, h), g = fig.getContext('2d');
+    g.translate(spr.ox, spr.oy); g.scale(u, u); MM.draw(g, def, lw, MM.PLASTIC, { view: look.view });
+    var made = root.MSDDRelief.build(def, { w: w, h: h, unit: u, ox: spr.ox, oy: spr.oy, sprite: fig, material: MM.material(spr.id), draw: MM.draw, plastic: MM.PLASTIC });
+    var N = made.normal.getContext('2d').getImageData(0, 0, w, h).data, cg = made.colour.getContext('2d'), img = cg.getImageData(0, 0, w, h), P = img.data;
+    var L = unit3(flip ? 0.5 : -0.5, 0.62, 0.62), H = unit3(L[0], L[1], L[2] + 1), t = tintOf(look), S = made.spec;
+    for (var i = 0; i < P.length; i += 4) {
+      if (!P[i + 3]) continue;
+      var x = N[i] / 127.5 - 1, y = N[i + 1] / 127.5 - 1, z = N[i + 2] / 127.5 - 1, lum = Math.min(1, P[i] / 150);   // outlines are dark, and don't shine
+      var f = 0.40 + 0.92 * Math.max(0, (x * L[0] + y * L[1] + z * L[2] + 0.12) / 1.12);
+      var add = Math.pow(Math.max(0, x * H[0] + y * H[1] + z * H[2]), S.sharp) * S.strong * 120 * lum * lum + Math.pow(1 - Math.max(0, z), 2) * 26 * lum;
+      for (var k = 0; k < 3; k++) P[i + k] = Math.min(255, (P[i + k] * f + add) * t[k]);
+    }
+    cg.putImageData(img, 0, 0);
+    var out = canvas(w, h), og = out.getContext('2d');
+    if (sc.base !== false) { og.save(); og.translate(spr.ox, spr.oy); og.scale(u, u); MM.draw(og, { ops: [], rx: sc.rx, faction: sc.faction, top: sc.top }, lw, MM.PLASTIC, { faction: look.faction, boss: look.boss, view: look.view }); og.restore(); }
+    og.drawImage(made.colour, 0, 0);
+    return { canvas: out, cv: out, ox: spr.ox, oy: spr.oy, tier: u, foot: spr.foot, scale: spr.scale, id: spr.id, pose: spr.pose };
+  }
+  function keyOf(id, tier, pose, look, flip) { return [id, tier, pose || '', look.faction, look.boss ? 1 : 0, look.view || '', look.tint || '', look.tintAmount, flip ? 1 : 0].join('|'); }
+  function lit(spr, look, flip, MM) {
+    var key = keyOf(spr.id, spr.tier, spr.pose, look, flip);
+    if (LIT[key] === undefined) {
+      if (LIT_N >= LIT_MAX) { LIT = {}; LIT_N = 0; }
+      try { LIT[key] = bake(spr, look, flip, MM); } catch (e) { LIT[key] = null; }
+      LIT_N++;
+    }
+    return LIT[key] || spr;
+  }
+  function nextPose() {
+    waiting = 0; var w = WAIT.shift(); if (!w) return;
+    try { w(); } catch (e) { /* it is made when it's needed instead */ }
+    if (WAIT.length) waiting = setTimeout(nextPose, 60);
+  }
+  root.MSDDRelief.light = function (spr, look, flip, MM) {
+    var first = !spr.pose && LIT[keyOf(spr.id, spr.tier, null, look, flip)] === undefined, out = lit(spr, look, flip, MM);
+    if (first) Object.keys(MM.library[spr.id].poses || {}).forEach(function (p) {
+      // a pose is sculpted with its foe on the right, so it is mirrored for one on the left, whichever way the plain figure looks
+      WAIT.push(function () { var lk = Object.assign({}, look, { pose: p }), s = MM.sprite(spr.id, spr.tier, lk); if (s && s.pose) lit(s, lk, look.foeLeft, MM); });
+    });
+    if (WAIT.length && !waiting) waiting = setTimeout(nextPose, 60);
+    return out;
   };
 })(typeof window !== 'undefined' ? window : this);

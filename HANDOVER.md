@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **The corridor's lighting is in the fights too,** on `claude/fight-lighting`. Pete approved it. `drawFigure()` asks `MSDDRelief.light()` (new, at the end of `msdd_relief.js`) for a lit copy of the figure while `cst` is set. It's made once and kept; a figure's poses are made ready one at a time in the gaps. Without the file, or if it fails, the figure is drawn as before.
+- The light comes from the top left whichever way a figure is turned. The bases, the torchlit tint, the white flash and the 2D corridor are unchanged. New tests: [V14].
+- Hold the Line keeps its own lighting: a trial showed little gain there.
+
+### 2026-12-17 — Claude (collaboration)
 - **Things on the walls and doors,** on `claude/fittings`: door frames and ironwork (a bar and padlock when locked), arches across passages, and a banner, shelf, weapon rack, niche, fallen wall or iron ring on about a quarter of plain walls. OpenAI designed them, Claude adjusted them, and Pete approved them. They're in the new `msdd_fittings.js`, optional like the furniture.
 - **No clues:** an arch stands whatever is hidden in its square (`archAt()`, `NOARCH`), and secret doors get nothing, hidden or found. Keep it that way: [V13] checks it. If you add a feature type that players can't see, don't add it to `NOARCH`.
 - New materials in the view: `dressed` (plain cut stone in the zone's colour), `cloth` and `trim`. Rules, saves and the 2D view are unchanged.
