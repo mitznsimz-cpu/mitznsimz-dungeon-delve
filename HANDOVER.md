@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **The wall torches burn,** on `claude/torch-flames`. Pete approved it. They had plain white cubes for flames. `msdd_view3d.js` now draws one card per torch, with a small shader (`FL`): it sways, takes the zone's lamp colour, and glows. With reduced motion it stands still. The torch has a wooden handle and an iron cup.
+- The fight backdrop shows them too, so its stand-in colour for flames is gone. New tests: [V9] in `tests/harness_view3d.js`.
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis 2.22.0:** scenery for Hold the Line, `pillar`, `trap.spring` and `bearings`, with no poses, on `claude/minis-2.22.0`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The Delve doesn't show them. The other 94 figures are unchanged.
 - **New field:** `"base": false` draws a figure with no round base. Only the pillar uses it.
 
