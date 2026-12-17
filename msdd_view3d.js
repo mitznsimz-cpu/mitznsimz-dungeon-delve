@@ -76,7 +76,7 @@
   Geo.prototype.count = function () { return this.v.length / 8; };
 
   var GEO_NAMES = ['wall', 'floor', 'water', 'embers', 'holy', 'antimagic', 'ice', 'rotten', 'ceil', 'prop', 'wood', 'iron',
-                   'flame', 'recess', 'bone', 'clay', 'chain', 'stem', 'cap', 'crystal', 'web', 'writ', 'glow', 'barrier', 'mist', 'pit', 'base', 'fountain', 'day', 'dayfloor'];
+                   'flame', 'recess', 'bone', 'clay', 'chain', 'stem', 'cap', 'crystal', 'web', 'writ', 'glow', 'barrier', 'mist', 'pit', 'base', 'fountain', 'day', 'dayfloor', 'brass', 'gem', 'oak'];
   var TERR_GEO = { water: 'water', embers: 'embers', holy: 'holy', antimagic: 'antimagic', ice: 'ice', rotten: 'rotten' };
 
   /* Build a floor. zone: an entry of MSDDMat.ZONES. hooks: what the game knows.
@@ -322,7 +322,55 @@
   }
 
   /* The features of a square, as the game says they stand. */
+  /* The furniture's kit (msdd_furniture.js): shapes in a piece's own space, turned and put in place. */
+  var KITMATS = { wood: 'wood', prop: 'prop', iron: 'iron', chain: 'chain', brass: 'brass', bone: 'bone', clay: 'clay', recess: 'recess', glow: 'glow', crystal: 'gem', oak: 'oak', step: 'step' };
+  function kitFor(G, x, z, turn, flames) {
+    var c = Math.cos(turn), s = Math.sin(turn);
+    var put = function (mat, fn) {
+      var g = new Geo(), to = G[KITMATS[mat]]; if (!to) return; fn(g);
+      for (var i = 0, a = g.v; i < a.length; i += 8)
+        to.v.push(x + a[i] * c + a[i + 2] * s, a[i + 1], z - a[i] * s + a[i + 2] * c, a[i + 3], a[i + 4], a[i + 5] * c + a[i + 7] * s, a[i + 6], -a[i + 5] * s + a[i + 7] * c);
+    };
+    return {
+      box: function (m, cx, cy, cz, w, h, d, o) { put(m, function (g) { g.box(cx, cy, cz, w, h, d, true, o && o.ry || 0, o && o.rx || 0); }); },
+      lathe: function (m, cx, cy, cz, prof, sides, rot) { put(m, function (g) { g.lathe(cx, cy, cz, prof, sides || 12, rot || 0); }); },
+      face: function (m, a, b, cc, d, want) { put(m, function (g) { g.face(a, b, cc, d, want, [0, 0, 1, 0, 1, 1, 0, 1]); }); },
+      flame: function (a, b, cc, size) { if (flames) flames.push([x + a * c + cc * s, b, z - a * s + cc * c, size || 1]); }
+    };
+  }
+  /* The way in to each square: the first step back along the shortest way to where the floor begins. */
+  function waysIn(F) {
+    var W = F.w, Hh = F.h, way = {}, e = F.entry || [0, 0], q = [[e[0], e[1]]]; way[e[0] + ',' + e[1]] = -1;
+    for (var i = 0; i < q.length; i++) for (var d = 0; d < 4; d++) {
+      var x = q[i][0], y = q[i][1], nx = x + FWD[d][0], ny = y + FWD[d][1];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= Hh || way[nx + ',' + ny] != null || (F.cells[y * W + x] & DIRBIT[d]) || (F.cells[ny * W + nx] & 16)) continue;
+      way[nx + ',' + ny] = (d + 2) % 4; q.push([nx, ny]);
+    }
+    return way;
+  }
+  /* Which way a piece faces: the stairs' and the lever's walls decide; anything else faces the way you come in. */
+  var TURNS = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];
+  function frontOf(t, walls, wayIn) {
+    var open = [2, 1, 0, 3].filter(function (q) { return walls.indexOf(q) < 0; }), has = function (q) { return walls.indexOf(q) >= 0; };
+    if (t === 'lever') return ((walls.length ? walls[0] : 0) + 2) % 4;
+    if (t === 'stairsUp' || t === 'stairsDown') return walls.length === 3 ? open[0] : has(1) && has(3) ? 2 : has(0) && has(2) ? 1 : has(1) || has(3) ? 2 : 1;
+    return wayIn >= 0 && !has(wayIn) ? wayIn : open.length ? open[0] : 2;
+  }
+  function furnish(G, out, F, key, ft, x, y, walls, hooks) {
+    var M = root.MSDDFurniture, t = ft.type; if (!M || !M[t]) return false;
+    var used = !!(hooks.spent && hooks.spent(key, ft)), front = frontOf(t, walls, (out.ways = out.ways || waysIn(F))[key]), parts = {}, flames = [];
+    Object.keys(KITMATS).forEach(function (m) { parts[KITMATS[m]] = new Geo(); });
+    try { M[t](kitFor(parts, x, y, TURNS[front], flames), { used: used, on: !!(hooks.leverOn && hooks.leverOn(key, ft)) }); } catch (e) { return false; }
+    Object.keys(parts).forEach(function (m) { if (m !== 'step') parts[m].v.forEach(function (n) { G[m].v.push(n); }); });
+    flames.forEach(function (f) { out.flames.push(f); });
+    if (t === 'chest') out.lids.push({ key: key, x: x, z: y, ry: TURNS[front], open: used });
+    if (parts.step.count()) out.stairs.push({ key: key, geo: parts.step });
+    if (t === 'stairsDown') { out.stairsDown = out.stairsDown || []; out.stairsDown.push([x, y]); }
+    return true;
+  }
+
   function feature(G, out, F, key, ft, x, y, walls, hooks, zone, R) {
+    if (furnish(G, out, F, key, ft, x, y, walls, hooks)) return;
     var t = ft.type, spent = hooks.spent ? hooks.spent(key, ft) : false;
     var ns = walls.indexOf(1) >= 0 && walls.indexOf(3) >= 0 ? true : walls.indexOf(0) >= 0 && walls.indexOf(2) >= 0 ? false
            : (walls.indexOf(1) >= 0 || walls.indexOf(3) >= 0);   // which way the passage runs
@@ -672,6 +720,9 @@
     function lidModel(l, ang) { return new Float32Array(mul(mul(T4(l.x, 0.2, l.z), RY4(l.ry)), mul(T4(0, 0, -0.125), RX4(ang)))); }
     var lidMesh = (function () { var g = new Geo(); g.box(0, 0.025, 0.125, 0.37, 0.05, 0.25); return g; })();
     var lidBand = (function () { var g = new Geo(); [-0.12, 0.12].forEach(function (o) { g.box(o, 0.028, 0.125, 0.025, 0.056, 0.255); }); return g; })();
+    if (root.MSDDFurniture && root.MSDDFurniture.chestLid) try {       // the lid, in its own space: the hinge at z = 0
+      var lidParts = { wood: new Geo(), iron: new Geo() }; root.MSDDFurniture.chestLid(kitFor(lidParts, 0, 0, 0)); lidMesh = lidParts.wood; lidBand = lidParts.iron;
+    } catch (e) { /* the plain lid */ }
     var coinGeo = (function () { var g = new Geo(); g.lathe(0, -0.004, 0, [[0, 0], [0.024, 0], [0.024, 0.008], [0, 0.008]], 12); return g; })();
     function modelOf(m) { var c = Math.cos(m.yaw), s = Math.sin(m.yaw); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, m.x, 0, m.z, 1]); }
     var CUBE_DIRS = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]];
@@ -850,7 +901,7 @@
         gl.uniform1f(P.uWater, 0); gl.uniform1i(P.uTerr, 0);
         stone('prop', mats.prop, 0.95, 4); stone('wood', mats.wood, 1, 4);
         var here = cam.px + ',' + cam.pz;
-        stairMeshes.forEach(function (d) { if (d.key !== here) stone(d.mesh, mats.floor, 0.9, 4); });   // steps in the floor's own stone
+        stairMeshes.forEach(function (d) { if (d.key !== here) stone(d.mesh, root.MSDDFurniture ? mats.wall : mats.floor, 0.95, 4); });   // steps in the walls' stone, so each reads as a step
         doorMeshes.forEach(function (d) { gl.uniform1f(P.uRunes, mats.door && mats.door.runes ? 1 : 0); stone(d.mesh, d.secret ? mats.wall : mats.door, 1, 3, d.secret ? 0 : 1); });
         gl.uniform1f(P.uRunes, 0);
 
@@ -860,7 +911,9 @@
           gl.uniform3fv(Q.uTint, lin(col)); gl.uniform3fv(Q.uEmit, emit || [0, 0, 0]); gl.uniform1f(Q.uSpec, spec || 0); mesh.draw();
         };
         var emitC = Z.cover.emit !== '#000000' ? Z.cover.emit : Z.lamp;
-        flat('iron', '#3a3836', null, 0.5); flat('chain', '#3a3836', null, 0.6); flat('recess', '#000000');
+        flat('iron', '#3a3836', null, 0.5); flat('chain', '#3a3836', null, 0.6); flat('brass', '#8a6428', null, 1.0);
+        flat('gem', '#2a2438', lin(Z.cover.emit !== '#000000' ? Z.cover.emit : '#4a9cf0', 0.8 + (calm ? 0 : 0.1 * Math.sin(s * 1.7))), 1.6);   // the zone's magic, or blue
+        if (meshes.oak) { gl.bindTexture(gl.TEXTURE_2D, mats.wood ? mats.wood.tex : whiteTex); gl.uniform1f(Q.uAlpha, 0); gl.uniform3fv(Q.uTint, lin('#7a5532')); gl.uniform3f(Q.uEmit, 0, 0, 0); gl.uniform1f(Q.uSpec, 0.15); meshes.oak.draw(); } flat('recess', '#000000');
         flat('flame', '#000000', lin(Z.lamp, 0.9 * flick));
         flat('bone', '#d9ccad', null, 0.2); flat('clay', '#8a5a3a', null, 0.15); flat('stem', '#d8d0c0');
         flat('cap', '#20302c', lin(emitC, 1.2), 0.3); flat('crystal', '#5a3a8a', lin(emitC, 1.4), 1.0);
@@ -924,11 +977,11 @@
         // the torches' flames, over everything behind them
         if (flames.length) {
           gl.useProgram(FL.p); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(fVao);
-          gl.uniformMatrix4fv(FL.U.uVP, false, VP); gl.uniform3f(FL.U.uEye, ex, ey, ez); gl.uniform3f(FL.U.uSide, rx, 0, rz); gl.uniform2f(FL.U.uSize, 0.15, 0.19);
+          gl.uniformMatrix4fv(FL.U.uVP, false, VP); gl.uniform3f(FL.U.uEye, ex, ey, ez); gl.uniform3f(FL.U.uSide, rx, 0, rz);
           gl.uniform3fv(FL.U.uCol, M.hex(Z.lamp)); gl.uniform1f(FL.U.uTime, calm ? 0.7 : s); gl.uniform1f(FL.U.uFog, fogK);
           flames.forEach(function (f, i) {
             if ((f[0] - ex) * fx + (f[2] - ez) * fz < 0.02 || Math.abs(f[0] - ex) + Math.abs(f[2] - ez) > 9) return;   // behind you, or lost in the dark
-            gl.uniform3fv(FL.U.uAt, f); gl.uniform1f(FL.U.uSeed, i * 7.3 + 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.uniform2f(FL.U.uSize, 0.15 * (f[3] || 1), 0.19 * (f[3] || 1)); gl.uniform3fv(FL.U.uAt, f.slice(0, 3)); gl.uniform1f(FL.U.uSeed, i * 7.3 + 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           });
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         }
@@ -991,5 +1044,5 @@
     }
   };
 
-  root.MSDD3D = { backdrop: backdrop, supported: supported, create: create, plan: plan, zoneFor: zoneFor, Geo: Geo, GEO_NAMES: GEO_NAMES };
+  root.MSDD3D = { frontOf: frontOf, waysIn: waysIn, backdrop: backdrop, supported: supported, create: create, plan: plan, zoneFor: zoneFor, Geo: Geo, GEO_NAMES: GEO_NAMES };
 })(typeof window !== 'undefined' ? window : this);
