@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Pictures on the first screen and in the town,** on `claude/scenes`: the ruined tower, Mitz's temple and Simz's shop, in the new `msdd_scenes.js`. OpenAI drew them, Claude tuned the light, and Pete approved them. `MSDDPortraits.scene()` puts them up, and makes them again if the window changes size. Optional, like the rest.
+- **The cats appear only where they're the keepers:** an adventure with its own keeper gets the room without a cat.
+- **The party screen on phones:** the "For testing" buttons were part of the pinned row and hid half the screen. They now sit below it and scroll with the page. New tests in [V15].
+
+### 2026-12-17 — Claude (collaboration)
 - **The party's minis on the other screens,** on `claude/minis-on-screens`. Pete approved it. Picking a party, the packs, the character sheet, winning, and the end of a run. They're in the new `msdd_portraits.js`, which is optional; every call in `index.html` checks for it. The fallen lie on their sides.
 - `drawFigure()` takes `lamp: true` for the fights' lighting outside a fight. `look.still` tells `MSDDRelief.light()` not to make poses.
 - Two small faults fixed: the campaign name in the Saves menu was a white box, and the sheet's Close button was squashed. New tests: [V15].
