@@ -258,5 +258,18 @@ console.log('\n[V13] things on the walls and doors, and no clues');
   ok('nothing random', !/Math\.random|Date\.now/.test(fs.readFileSync('./msdd_fittings.js', 'utf8')));
 }
 
+console.log('\n[V14] the same light in the fights');
+{
+  const rl = fs.readFileSync('./msdd_relief.js', 'utf8'), df = src.slice(src.indexOf('function drawFigure('), src.indexOf('function drawMini(')), lg = rl.slice(rl.indexOf('var LIT = {}'));
+  ok('only in a fight, never on the white flash, and only if the file is there', /if \(typeof MSDDRelief !== 'undefined' && MSDDRelief\.light && cst && !opts\.flash\)/.test(df));
+  ok('a figure that cannot be lit is drawn as the library draws it', /catch \(e\) \{ LIT\[key\] = null; \}/.test(lg) && /return LIT\[key\] \|\| spr;/.test(lg));
+  ok('each is made once and kept, up to a limit', /LIT\[key\] === undefined/.test(lg) && /LIT_N >= LIT_MAX/.test(lg));
+  ok('a mirrored figure is lit from the same side of the screen', /unit3\(flip \? 0\.5 : -0\.5/.test(lg));
+  // the torchlight on the plastic, in both the ways the game writes a colour
+  const tint = new Function(lg.slice(lg.indexOf('function tintOf('), lg.indexOf('function bake(')) + ' return tintOf;')(), near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  ok('the torchlit colour is read as #rrggbb or rgb()', near(tint({ tint: '#ff8000' }), [1, 128 / 255, 0]) && near(tint({ tint: 'rgb(255, 128, 0)' }), [1, 128 / 255, 0]));
+  ok('by as much as the game asks', near(tint({ tint: 'rgb(0,0,0)', tintAmount: 0.8 }), [0.2, 0.2, 0.2]) && near(tint({}), [1, 1, 1]));
+}
+
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
