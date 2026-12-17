@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3dAD8obkDO71QEV3XhtSKT+oTasE4VxSAQFa8lL63ns='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ELyz0CgvTkKTPZjGctcfg9/JPLd0VX1AizXfVIIFsF4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -93,6 +93,8 @@
     display:none;padding:26px 16px}
   #sheet.on{display:block}
   #sheet .inner{max-width:640px;margin:0 auto}
+  #sheet .acts{margin:18px 0 8px}
+  #sheet .acts button{width:100%}
   #sheet h2{font-size:15px;margin:0 0 10px;color:var(--gold)}
   #sheet h3{font-size:11px;text-transform:uppercase;letter-spacing:.09em;
     color:var(--text-dim);margin:16px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
@@ -210,7 +212,8 @@
   .recruit{display:flex;flex-direction:column;gap:6px;padding:6px 0}
   .recruit input{max-width:220px}
   label.campaign{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:12px;color:var(--text-dim)}
-  label.campaign input{flex:1;min-width:0}
+  label.campaign input{flex:1;min-width:0;height:34px;padding:0 10px;font-size:13px;font-family:inherit;color:var(--text);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:0}
+  label.campaign input:focus{outline:none;border-color:var(--gold)}
   .saveFileActs{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 12px}
   .saveFileActs button{flex:1 1 auto;min-width:110px;height:40px;font-size:11px}
   .slotcard .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -923,6 +926,8 @@
 <script src="msdd_materials.js"></script>
 <script src="msdd_view3d.js"></script>
 <script src="msdd_workshop.js"></script>
+<!-- The party's minis on the other screens. Optional. -->
+<script src="msdd_portraits.js"></script>
 <!-- The shared modules, Hold the Line's, unchanged, and both optional: without
      motion.js fights are drawn still (v4.5); without sound.js they are silent (v4.7). -->
 <script src="motion.js"></script>
@@ -7546,6 +7551,7 @@ function showVictory() {
     '<br>&nbsp;<br>' + num(gold) + ' gold \u00b7 ' +
     (mins < 60 ? num(mins) + ' minutes' : num(Math.floor(mins / 60)) + 'h ' + num(mins % 60) + 'm');
   document.getElementById('victory').classList.add('on');
+  if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.party('victory', party);
 }
 
 /* ---------- descending and climbing ---------- */
@@ -7623,6 +7629,7 @@ function renderInv() {
       esc(CLASSES[ch.class].name) + ' \u00b7 BP ' + num(ch.bp) + '/' + num(maxBP(ch)) +
       (maxMP(ch) ? ' \u00b7 MP ' + num(ch.mp) + '/' + num(maxMP(ch)) : '') +
       ' \u00b7 ' + num(packCount(ch)) + '/' + num(PACK_LIMIT) + '</span></div>';
+    if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.pack(card, ch);
 
     ['weapon', 'armor', 'shield'].forEach(function (slot) {
       var it = ch.equipped[slot];
@@ -8186,6 +8193,7 @@ function openSheet(ch) {
     });
   }
   document.getElementById('sheet').classList.add('on');
+  if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.sheet(ch);
 }
 
 /* A plain-English line for what a spell does, built from its own effect. */
@@ -10421,6 +10429,7 @@ function showRunEnd(sum, rec) {
     ? rec.gained.map(function (u) { return '<li data-unlock="' + esc(u.id) + '"><b>' + esc(u.name) + '</b> ' + esc(u.text) + '</li>'; }).join('')
     : '<li class="none">Everything is unlocked. The deep keeps count all the same.</li>';
   el.classList.add('on');
+  if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.party('runEnd', party, true);
   sfx('chime');
 }
 
@@ -10900,6 +10909,7 @@ function renderRoster() {
     bl.textContent = s.class ? (s.variant && VARIANTS[s.variant] ? VARIANTS[s.variant].blurb : CLASSES[s.class].blurb) : 'Eligible: ' + eligibleClasses(s.stats).map(function (c) { return CLASSES[c].name; }).join(', ');
     el.appendChild(bl);
 
+    if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.slot(el, s);
     host.appendChild(el);
   });
   refreshBegin();
@@ -14075,8 +14085,10 @@ function drawFigure(g, id, cx, groundY, figH, opts) {
   // when hurt.
   var flip = spr.pose ? opts.want === 'left'
                       : (opts.want === 'left' || opts.want === 'right') && opts.want !== natural;
-  // in a fight, the corridor's light and depth (msdd_relief.js); without that file, the figure as the library draws it
-  if (typeof MSDDRelief !== 'undefined' && MSDDRelief.light && cst && !opts.flash) {
+  // in a fight, or standing on another screen (opts.lamp), the corridor's light and depth (msdd_relief.js); without that
+  // file, the figure as the library draws it
+  if (typeof MSDDRelief !== 'undefined' && MSDDRelief.light && (cst || opts.lamp) && !opts.flash) {
+    look.still = !cst;                             // no poses needed
     look.foeLeft = opts.want === 'left';
     spr = MSDDRelief.light(spr, look, flip, MitzMinis);
   }

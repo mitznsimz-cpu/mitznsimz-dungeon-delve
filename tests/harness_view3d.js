@@ -261,7 +261,7 @@ console.log('\n[V13] things on the walls and doors, and no clues');
 console.log('\n[V14] the same light in the fights');
 {
   const rl = fs.readFileSync('./msdd_relief.js', 'utf8'), df = src.slice(src.indexOf('function drawFigure('), src.indexOf('function drawMini(')), lg = rl.slice(rl.indexOf('var LIT = {}'));
-  ok('only in a fight, never on the white flash, and only if the file is there', /if \(typeof MSDDRelief !== 'undefined' && MSDDRelief\.light && cst && !opts\.flash\)/.test(df));
+  ok('only in a fight or on a lamplit screen, never on the white flash, and only if the file is there', /if \(typeof MSDDRelief !== 'undefined' && MSDDRelief\.light && \(cst \|\| opts\.lamp\) && !opts\.flash\)/.test(df));
   ok('a figure that cannot be lit is drawn as the library draws it', /catch \(e\) \{ LIT\[key\] = null; \}/.test(lg) && /return LIT\[key\] \|\| spr;/.test(lg));
   ok('each is made once and kept, up to a limit', /LIT\[key\] === undefined/.test(lg) && /LIT_N >= LIT_MAX/.test(lg));
   ok('a mirrored figure is lit from the same side of the screen', /unit3\(flip \? 0\.5 : -0\.5/.test(lg));
@@ -269,6 +269,18 @@ console.log('\n[V14] the same light in the fights');
   const tint = new Function(lg.slice(lg.indexOf('function tintOf('), lg.indexOf('function bake(')) + ' return tintOf;')(), near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
   ok('the torchlit colour is read as #rrggbb or rgb()', near(tint({ tint: '#ff8000' }), [1, 128 / 255, 0]) && near(tint({ tint: 'rgb(255, 128, 0)' }), [1, 128 / 255, 0]));
   ok('by as much as the game asks', near(tint({ tint: 'rgb(0,0,0)', tintAmount: 0.8 }), [0.2, 0.2, 0.2]) && near(tint({}), [1, 1, 1]));
+}
+
+console.log('\n[V15] the party on the other screens');
+{
+  const pf = fs.readFileSync('./msdd_portraits.js', 'utf8'), calls = src.match(/MSDDPortraits\.\w+\(/g) || [], guarded = src.match(/if \(typeof MSDDPortraits !== 'undefined'\) MSDDPortraits\.\w+\(/g) || [];
+  ok('five screens show it: party, packs, sheet, victory, the end of a run', ['slot', 'pack', 'sheet', 'party'].every(n => calls.includes('MSDDPortraits.' + n + '(')) && calls.length === 5);
+  ok('and every one does without the file', guarded.length === calls.length);
+  const box = { document: {}, window: {} }; new Function('window', 'document', pf)(box.window, box.document); const P = box.window.MSDDPortraits;
+  ok('a picture that fails leaves the screen standing', ['slot', 'pack', 'sheet', 'party'].every(n => { try { P[n]({}, {}); return true; } catch (e) { return false; } }));
+  ok('kept for playing offline', /'\.\/msdd_portraits\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && src.indexOf('<script src="msdd_portraits.js">') > 0);
+  ok('hidden from screen readers, and writes no markup', /aria-hidden/.test(pf) && !/innerHTML/.test(pf));
+  ok('a figure that only stands there has no poses made', /look\.still = !cst/.test(src) && /!look\.still/.test(fs.readFileSync('./msdd_relief.js', 'utf8')));
 }
 
 console.log('\n' + (fail ? 'FAILED' : 'PASSED') + ' \u2014 ' + pass + ' passed, ' + fail + ' failed');

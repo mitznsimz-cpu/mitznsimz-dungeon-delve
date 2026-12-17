@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **The party's minis on the other screens,** on `claude/minis-on-screens`. Pete approved it. Picking a party, the packs, the character sheet, winning, and the end of a run. They're in the new `msdd_portraits.js`, which is optional; every call in `index.html` checks for it. The fallen lie on their sides.
+- `drawFigure()` takes `lamp: true` for the fights' lighting outside a fight. `look.still` tells `MSDDRelief.light()` not to make poses.
+- Two small faults fixed: the campaign name in the Saves menu was a white box, and the sheet's Close button was squashed. New tests: [V15].
+
+### 2026-12-17 — Claude (collaboration)
 - **The corridor's lighting is in the fights too,** on `claude/fight-lighting`. Pete approved it. `drawFigure()` asks `MSDDRelief.light()` (new, at the end of `msdd_relief.js`) for a lit copy of the figure while `cst` is set. It's made once and kept; a figure's poses are made ready one at a time in the gaps. Without the file, or if it fails, the figure is drawn as before.
 - The light comes from the top left whichever way a figure is turned. The bases, the torchlit tint, the white flash and the 2D corridor are unchanged. New tests: [V14].
 - Hold the Line keeps its own lighting: a trial showed little gain there.
