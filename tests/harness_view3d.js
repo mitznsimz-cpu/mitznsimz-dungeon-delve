@@ -274,12 +274,17 @@ console.log('\n[V14] the same light in the fights');
 console.log('\n[V15] the party on the other screens');
 {
   const pf = fs.readFileSync('./msdd_portraits.js', 'utf8'), calls = src.match(/MSDDPortraits\.\w+\(/g) || [], guarded = src.match(/if \(typeof MSDDPortraits !== 'undefined'\) MSDDPortraits\.\w+\(/g) || [];
-  ok('five screens show it: party, packs, sheet, victory, the end of a run', ['slot', 'pack', 'sheet', 'party'].every(n => calls.includes('MSDDPortraits.' + n + '(')) && calls.length === 5);
+  ok('seven screens ask for it: party, packs, sheet, victory, the end of a run, the first screen and the town', ['slot', 'pack', 'sheet', 'party', 'scene'].every(n => calls.includes('MSDDPortraits.' + n + '(')) && calls.length === 7);
   ok('and every one does without the file', guarded.length === calls.length);
   const box = { document: {}, window: {} }; new Function('window', 'document', pf)(box.window, box.document); const P = box.window.MSDDPortraits;
-  ok('a picture that fails leaves the screen standing', ['slot', 'pack', 'sheet', 'party'].every(n => { try { P[n]({}, {}); return true; } catch (e) { return false; } }));
+  ok('a picture that fails leaves the screen standing', ['slot', 'pack', 'sheet', 'party', 'scene'].every(n => { try { P[n]({}, {}); return true; } catch (e) { return false; } }));
   ok('kept for playing offline', /'\.\/msdd_portraits\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && src.indexOf('<script src="msdd_portraits.js">') > 0);
   ok('hidden from screen readers, and writes no markup', /aria-hidden/.test(pf) && !/innerHTML/.test(pf));
+  const sc = fs.readFileSync('./msdd_scenes.js', 'utf8'), S = new Function(sc + '; return DelveScenes;')();
+  ok('the three scenes are there, and kept for playing offline', ['gate', 'temple', 'shop'].every(n => typeof S[n] === 'function') && /'\.\/msdd_scenes\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && src.indexOf('<script src="msdd_scenes.js">') > 0);
+  ok('they leave nothing to chance, and read no pixels', !/Math\.random|Date\b|getImageData|https?:/.test(sc));
+  ok('the cats keep only their own temple and shop', /!kp \|\| kp === cat/.test(src));
+  ok('the testing buttons sit below the pinned row, not in it', /row\.parentNode\.insertBefore\(wrap, row\.nextSibling\)/.test(src) && !/#startRow \.tp-row/.test(src));
   ok('a figure that only stands there has no poses made', /look\.still = !cst/.test(src) && /!look\.still/.test(fs.readFileSync('./msdd_relief.js', 'utf8')));
 }
 

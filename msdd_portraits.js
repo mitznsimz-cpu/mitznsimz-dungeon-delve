@@ -1,6 +1,6 @@
 // Mitz & Simz: Dungeon Delve. The party's own minis on the screens outside the corridor and the fights: picking a party, the
 // character sheet, the packs, winning, and the end of a run. Every figure is drawn by the game's drawFigure(), in the corridor's
-// light. Decoration only: it changes nothing in the game, and is hidden from screen readers, which have the same in words.
+// light. It also puts the pictures in msdd_scenes.js on the first screen and in the town. Decoration only: it changes nothing in the game, and is hidden from screen readers, which have the same in words.
 // Optional: without this file, or if it fails, the screens are as they were.
 (function (root) {
   'use strict';
@@ -37,9 +37,30 @@
     });
     return p.c;
   }
+  // a wide picture from msdd_scenes.js, above the element called beforeId. cat: the shop or temple is kept by Simz or Mitz
+  var SHOWN = {};
+  function scene(name, beforeId, cat) {
+    var at = document.getElementById(beforeId), host = at && at.parentNode, w = host ? host.clientWidth : 0;
+    if (!(w > 0) || typeof DelveScenes === 'undefined' || !DelveScenes[name]) return;
+    var key = [name, w, root.innerHeight, !!cat].join('|'), old = host.querySelector('canvas.scene');
+    if (old && old.getAttribute('data-scene') === key) return;
+    var h = Math.round(Math.min(root.innerHeight * 0.42, w * (w < 500 ? 0.46 : 0.32))), p = canvas(w, h), a = 11;
+    var rnd = function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    var mini = function (id, x, foot, height, o) {
+      var sc = MINI_LIBRARY[miniId(id)], left = sc && sc.face === 'left', flip = !!(o && o.flip);
+      return !!sc && drawFigure(p.g, id, x, foot, height * 1.16, { kind: (o && o.faction) || sc.faction, lamp: true, pose: o && o.pose, want: left !== flip ? 'left' : 'right' });
+    };
+    DelveScenes[name](p.g, { W: w, H: h, rnd: rnd, mini: mini, cat: !!cat });
+    p.c.className = 'scene'; p.c.setAttribute('data-scene', key); p.c.style.margin = '0 0 12px';
+    if (old) host.removeChild(old);
+    host.insertBefore(p.c, at); SHOWN[beforeId] = [name, beforeId, cat];
+  }
+  var later = 0;                                   // a turned phone or a new window size: the pictures on show are made again
+  if (root.addEventListener) root.addEventListener('resize', function () { clearTimeout(later); later = setTimeout(function () { Object.keys(SHOWN).forEach(function (k) { tryIt(function () { scene.apply(null, SHOWN[k]); }); }); }, 200); });
   function tryIt(fn) { try { fn(); } catch (e) { /* the screen stands without its picture */ } }
   function fresh(host) { var old = host && host.querySelector('canvas.portrait'); if (old) old.parentNode.removeChild(old); return host; }
   root.MSDDPortraits = {
+    scene: function (name, beforeId, cat) { tryIt(function () { scene(name, beforeId, cat); }); },
     // picking a party: each card's mini follows the class, variant and sex chosen
     slot: function (card, s) { tryIt(function () {
       var small = root.innerWidth < 600, w = small ? 62 : 84, h = small ? 88 : 112, c = one(s, w, h); if (!c) return;
