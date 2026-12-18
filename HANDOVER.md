@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-18 — Claude (collaboration)
+- **The ossuary has a proper wall of skulls,** on `claude/skull-wall`: pattern 11 in `msdd_materials.js` redrawn, at 1024 px (a material can now ask for its own `size`). Pete was shown new stone for every zone and preferred today's everywhere else, so don't redo the other walls, floors or ceilings unless he asks.
+
+### 2026-12-18 — Claude (collaboration)
 - **Everyone in a fight is drawn to one scale,** on `claude/fight-scale`, at Pete's request: heroes looked too big beside the monsters. Each rank used to be sized by its own headcount, so a fighter stood twice as tall as an orc raider whenever there were three of them.
 - `drawFoes()` now works out one height, `manH`, the biggest at which both sides fit. Slots go by each figure's width, and the centre line moves between 42% and 58% (never past half on a phone). In a fight `figureScale` keeps more of a figure's true size (0.75, not 0.5).
 - **Six [L12], [L29] and [L34] checks described the old rule word for word and were rewritten;** the sizing ones now run the real layout with real figures.

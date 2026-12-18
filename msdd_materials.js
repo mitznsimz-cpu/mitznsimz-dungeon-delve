@@ -29,7 +29,7 @@
     cave:      { name: 'Cave rock',    pat: 4, p: [3, 0, 0, 0], period: 2, spec: 0.25 },
     cobble:    { name: 'Cobbles',      pat: 5, p: [12, 1.0, 0.06, 0.16], period: 2, spec: 0.35 },
     tiles:     { name: 'Tiles',        pat: 6, p: [6, 0, 0.035, 0.02], period: 2, spec: 0.7 },
-    bones:     { name: 'Skulls and bones', pat: 11, p: [8, 7, 0, 0], period: 1, spec: 0.3, cols: ['#d6c9aa', '#b9a882', '#3a2e22'] },
+    bones:     { name: 'Skulls and bones', pat: 11, p: [0, 0, 0, 0], size: 1024, period: 1, spec: 0.22, cols: ['#d2c4a2', '#a8946c', '#2c2218'] },
     dwarven:   { name: 'Dwarven carved', pat: 12, p: [9, 3, 0.03, 0.05], period: 2, spec: 0.4 },
     boards:    { name: 'Wood: boards',      pat: 13, p: [9, 0, 0, 0], period: 2, spec: 0.15, wood: true },
     logs:      { name: 'Wood: logs',        pat: 13, p: [7, 1, 0, 0], period: 2, spec: 0.12, wood: true },
@@ -283,26 +283,23 @@
     '    vec3 br = mix(uA * (0.8 + 0.4 * nf), uB, green * 0.8);',
     '    float cut = clamp(lines + diag, 0.0, 1.0); h = 0.7 - cut * 0.4 + bosses * 0.3 + 0.05 * nf;',
     '    c = br * (1.0 - cut * 0.5) + uA * bosses * 0.5; }',
-    '  else if (uPat == 11){',                                             // an ossuary wall: rows of skulls between bones
-    '    float rows = uP.x, row = floor(vUv.y * rows), fy = fract(vUv.y * rows); float nf = fbm(vUv, 48.0), gr = grain();',
-    '    bool skulls = mod(row, 2.0) < 0.5; vec3 bone = mix(uA, uB, nf) * (0.75 + 0.4 * gr);',
-    '    if (skulls){',
-    '      float per = uP.y, qx = vUv.x * per + 0.5 * mod(row, 4.0) * 0.5, id = floor(qx); vec2 f = vec2(fract(qx), fy) - 0.5; f.x *= rows / per * 0.5 * 2.0;',
-    '      f.x *= per / rows * 2.0;',
-    '      float sk = smoothstep(0.42, 0.36, length(f * vec2(1.0, 1.05) - vec2(0.0, 0.04)));',
-    '      float jaw = smoothstep(0.24, 0.18, length((f - vec2(0.0, -0.28)) * vec2(1.0, 1.6)));',
-    '      float eyes = smoothstep(0.11, 0.07, length(vec2(abs(f.x) - 0.15, f.y - 0.05)));',
-    '      float nose = smoothstep(0.05, 0.03, length((f - vec2(0.0, -0.1)) * vec2(1.4, 1.0)));',
-    '      float body = max(sk, jaw) * (1.0 - max(eyes, nose));',
-    '      h = body * (0.6 + 0.3 * (1.0 - length(f))) ; c = mix(mix(uM, uA * 0.35, nf), bone * (0.85 + 0.2 * h21(vec2(id, row))), body);',
-    '    } else {',
-    '      float sub = floor(fy * 3.0), sy = fract(fy * 3.0) - 0.5; float off = h21(vec2(row, sub)) * 3.0;',
-    '      float qx = vUv.x * 5.0 + off, id = floor(qx), fx = fract(qx) - 0.5;',
-    '      float shaft = smoothstep(0.32, 0.26, abs(sy)) * step(abs(fx), 0.4);',
-    '      float knob = smoothstep(0.44, 0.36, length(vec2((abs(fx) - 0.42) * 2.2, abs(sy) - 0.12))) * step(0.36, abs(fx));',
-    '      float body = max(shaft, knob);',
-    '      h = body * (0.5 + 0.3 * (0.5 - abs(sy))); c = mix(mix(uM, uA * 0.35, nf), bone * (0.8 + 0.25 * h21(vec2(id, row + sub))), body);',
-    '    } }',
+    '  else if (uPat == 11){',                                             // an ossuary wall: skulls bedded in stacked long bones
+    '    float g = fbm(vUv, 60.0), st = fbm(vUv, 9.0); vec3 bone = mix(uA, uB, st) * (0.7 + 0.45 * g); c = uM * 0.35; h = 0.04;',
+    '    float n = 15.0, best = 0.0; vec2 bp = vec2(0.0, vUv.y * n);',   // the knobbed ends of long bones, packed like logs
+    '    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ float ry = floor(bp.y) + float(j), off = 0.5 * mod(ry, 2.0); vec2 cell = vec2(floor(vUv.x * 14.0 + off) + float(i), ry), id = vec2(mod(cell.x, 14.0), mod(ry, n));',
+    '      vec2 o = vec2(vUv.x * 14.0 + off - cell.x - 0.5, bp.y - ry - 0.5) - (h22(id + 3.0) - 0.5) * 0.34; float an = h21(id) * 6.283; vec2 ax = vec2(cos(an), sin(an)) * 0.17, pr = o - ax, qr = o + ax;',
+    '      float k = max(1.0 - length(pr) / (0.36 + 0.1 * h21(id + 1.0)), 1.0 - length(qr) / 0.38); float hh = sqrt(clamp(k * 1.6, 0.0, 1.0)) * 0.42 + 0.1 * h21(id + 6.0) * step(0.0, k);',
+    '      if (k > 0.0 && hh > best){ best = hh; h = 0.08 + hh; c = bone * (0.5 + 0.45 * h21(id + 4.0)) * (0.35 + 1.3 * hh); } }',
+    '    float row = floor(vUv.y * 3.0), y0 = (row + 0.5) / 3.0, per = 7.0;',                 // three rows of skulls, none quite level
+    '    for (int i = -1; i <= 1; i++){ float cx = floor(vUv.x * per + 0.37 * row) + float(i); vec2 id = vec2(mod(cx, per), row + 40.0); if (h21(id + 2.0) < 0.1) continue;',
+    '      vec2 j = (h22(id) - 0.5) * vec2(0.02, 0.03), p = vec2(vUv.x - (cx + 0.5 - 0.37 * row) / per, vUv.y - y0) - j; float a = (h21(id + 5.0) - 0.5) * 0.7, s = 0.062 + 0.012 * h21(id + 7.0), t = (h21(id + 8.0) - 0.5) * 0.35;',
+    '      p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p / s; float cr = 1.0 - dot((p - vec2(0.0, 0.22)) * vec2(1.06, 1.0), (p - vec2(0.0, 0.22)) * vec2(1.06, 1.0));',
+    '      vec2 jp = p - vec2(t * 0.3, -0.72); float jaw = 1.0 - dot(jp * vec2(1.75, 1.9), jp * vec2(1.75, 1.9)); float body = max(cr, jaw * 0.6); if (body <= 0.0) continue;',
+    '      float hh = 0.42 + 0.55 * sqrt(body); vec2 ep = vec2(abs(p.x - t) - 0.36, p.y + 0.12 + 0.05 * abs(p.x - t)); float eye = smoothstep(0.27, 0.17, length(ep * vec2(1.0, 1.12)));',
+    '      float nose = smoothstep(0.02, -0.06, max(abs(p.x - t) * 1.5 + (p.y + 0.42) * 0.8 - 0.1, -0.16 - (p.y + 0.42))); float tx = abs(fract((p.x - t * 0.5) * 5.5) - 0.5), teeth = smoothstep(0.1, 0.02, abs(p.y + 0.86)) * step(abs(p.x - t * 0.5), 0.42);',
+    '      float brow = smoothstep(0.12, 0.0, abs(p.y - 0.12)) * smoothstep(0.75, 0.5, abs(p.x - t)); float crack = smoothstep(0.02, 0.0, abs(p.x + 0.3 * sin(p.y * 5.0 + id.x) - 0.25)) * smoothstep(0.2, 0.5, p.y) * step(0.6, h21(id + 11.0));',
+    '      float gone = max(eye, nose); vec3 kc = bone * (0.8 + 0.35 * h21(id + 9.0)) * (0.42 + 0.7 * sqrt(body)) * (1.0 + 0.12 * brow) * (1.0 - 0.45 * teeth * smoothstep(0.2, 0.45, tx)) * (1.0 - 0.6 * crack);',
+    '      float ed = smoothstep(0.0, 0.07, body); c = mix(c * 0.4, mix(kc, uM * 0.16, gone), ed); h = mix(h, hh + 0.05 * brow - 0.5 * gone - 0.1 * teeth * smoothstep(0.2, 0.45, tx), ed); } }',
     '  else if (uPat == 12){',                                             // a dwarven wall: ashlar with a bronze-inlaid band
     '    vec4 r = blocks(false); c = r.rgb; h = r.a;',
     '    float rows = uP.x, row = floor(vUv.y * rows), fy = fract(vUv.y * rows);',
@@ -566,6 +563,7 @@
       m = { name: 'Photo: ' + name, period: /^door|^metal/.test(name) ? 1 : 1, spec: 0.2, photo: true };
     } else {
       m = MATS[key]; if (!m) throw new Error('no material ' + key);
+      if (m.size) size = Math.min(m.size, gl.getParameter(gl.MAX_TEXTURE_SIZE));
       var cols = m.cols || (m.wood ? WOOD : m.metal ? IRON : colours);
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
