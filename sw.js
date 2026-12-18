@@ -16,6 +16,8 @@ const ASSETS = [
   './msdd_furniture.js',       // the corridor's chest, staff, stairs and so on; without it plain ones are drawn
   './msdd_view3d.js',          // v6.0: the 3D view; without it the view is drawn in 2D
   './msdd_portraits.js',      // the party's minis on the other screens; without it they have words only
+  './msdd_goods.js',         // a small picture of every item; without it, names only
+  './msdd_last_two.js',      // the bone altar and the stone scholar
   './msdd_ashkeld.js',       // pictures for the Ashkeld events; without it, words only
   './msdd_finds.js',          // pictures for the finds: a fountain, an altar and so on; without it, words only
   './msdd_scenes.js',         // the tower, the temple and the shop; without it those screens have no picture

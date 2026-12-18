@@ -51,12 +51,14 @@
     "A figure sits at the far desk, still copying. He does not look up when you enter, but he speaks.": 'scribe',
     "A dry alcove out of the draught. Someone camped here once; the ash is cold but the stones are still stacked.": 'nook',
     "A delver who came before you, slumped against the wall, pack still on.": 'remains',
-    "A woman in a delver’s coat, chained to a ring in the wall. The goblins were saving her.": 'woman'
+    "A woman in a delver’s coat, chained to a ring in the wall. The goblins were saving her.": 'woman',
+    "An altar of yellowed bone, a bowl worn smooth in its top.": 'boneAltar',
+    "A stone scholar with an open book, its mouth carved mid-word.": 'scholar'
   };
   function scene(name, beforeId, cat, figure) {
     var at = document.getElementById(beforeId), host = at && at.parentNode, w = host ? host.clientWidth : 0;
     var paint = (typeof DelveScenes !== 'undefined' && DelveScenes[name]) || (typeof DelveFinds !== 'undefined' && DelveFinds[name]) ||
-      (typeof AshkeldScenes !== 'undefined' && AshkeldScenes[name]);
+      (typeof AshkeldScenes !== 'undefined' && AshkeldScenes[name]) || (typeof AshkeldMore !== 'undefined' && AshkeldMore[name]);
     if (!(w > 0) || !paint) return;
     var key = [name, w, root.innerHeight, !!cat, figure || ''].join('|'), old = host.querySelector('canvas.scene');
     if (old && old.getAttribute('data-scene') === key) return;
@@ -78,7 +80,8 @@
   root.MSDDPortraits = {
     // a find's picture, above its title; none: whatever the last one left is taken down
     find: function (pic, text) {
-      if (!pic && Object.prototype.hasOwnProperty.call(WORDS, text)) pic = { name: WORDS[text] };
+      // a statue's riddle is added after its own words, so it's the beginning that counts
+      if (!pic) Object.keys(WORDS).forEach(function (w) { if (String(text || '').indexOf(w) === 0) pic = { name: WORDS[w] }; });
       tryIt(function () { var at = document.getElementById('evtTitle'), old = at.parentNode.querySelector('canvas.scene'); if (old) old.parentNode.removeChild(old); delete SHOWN.evtTitle; });
       if (pic) tryIt(function () { scene(pic.name, 'evtTitle', false, pic.figure); });
     },
@@ -92,6 +95,15 @@
     pack: function (card, ch) { tryIt(function () {
       var hd = card.querySelector('.hd'), c = one(ch, 40, 50); if (!c || !hd) return;
       c.style.flex = '0 0 auto'; c.style.margin = '-4px 8px 0 0'; hd.style.alignItems = 'center'; hd.insertBefore(c, hd.firstChild); hd.children[1].style.marginRight = 'auto';
+    }); },
+    // an item's picture, before its name (msdd_goods.js). What isn't identified is shown wrapped, never as itself: a cursed ring
+    // keeps its secret. An adventure's own item gets none, even if it borrows one of our ids.
+    item: function (row, it) { tryIt(function () {
+      if (!it || typeof DelveGoods === 'undefined') return;
+      var ours = BUNDLED_PACK.items[it.ref], id = it.unknown ? 'unknown.' + (it.slot === 'none' ? 'trinket' : it.slot) : ours && ours.name === it.name ? it.ref : null;
+      if (!id) return;
+      var p = canvas(40, 40); if (!DelveGoods.draw(p.g, id, 40)) return;
+      p.c.className = 'goods'; p.c.style.flex = '0 0 auto'; p.c.style.margin = '-3px 2px -3px -2px'; row.insertBefore(p.c, row.firstChild);
     }); },
     sheet: function (ch) { tryIt(function () { var host = fresh(document.querySelector('#sheet .inner')), w = host.clientWidth; if (w > 0) host.insertBefore(row([ch], w, 168), document.getElementById('sheetBody')); }); },
     // winning, and the end of a run: the whole party, above the title, where there's height to spare

@@ -11,6 +11,12 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 ## Log
 
+### 2026-12-18 — Claude (collaboration)
+- **Every item has a picture,** on `claude/goods`: in Simz's shop and in the packs, from the new `msdd_goods.js`. OpenAI drew them, Claude redrew a few, and Pete approved them. `MSDDPortraits.item(row, it)` puts one up.
+- **What isn't identified is shown wrapped, never as itself,** so a cursed ring keeps its secret. Keep that true anywhere you show an item. An adventure's own item has no picture, even with one of our ids.
+- **If you add an item, draw it** in `msdd_goods.js`: [V15] checks that each one has a picture.
+- Ashkeld's bone altar and stone scholar have pictures (`msdd_last_two.js`), so every event and find now does. On phones, a shop row with three buttons puts them on their own line.
+
 ### 2026-12-17 — Claude (collaboration)
 - **Every Ashkeld event has a picture, and so has a woman prisoner,** on `claude/ashkeld-pictures`, in the new `msdd_ashkeld.js`. OpenAI drew them, Claude touched them up, and Pete approved them. Ashkeld's own prisoner and dead delver use the matching finds.
 - **Pictures go by words, not by event id.** `WORDS` in `msdd_portraits.js` holds the exact text each Ashkeld picture was drawn for. **If you change one of those texts, change it there too,** or the picture goes: [V15] checks it. Another adventure with the same ids gets none.
