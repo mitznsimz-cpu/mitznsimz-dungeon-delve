@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-18 — Claude (collaboration)
+- **Released as v8.0,** at Pete's request: version numbers only. The notes are in the pull request.
+
+### 2026-12-18 — Claude (collaboration)
 - **The ossuary has a proper wall of skulls,** on `claude/skull-wall`: pattern 11 in `msdd_materials.js` redrawn, at 1024 px (a material can now ask for its own `size`). Pete was shown new stone for every zone and preferred today's everywhere else, so don't redo the other walls, floors or ceilings unless he asks.
 
 ### 2026-12-18 — Claude (collaboration)
