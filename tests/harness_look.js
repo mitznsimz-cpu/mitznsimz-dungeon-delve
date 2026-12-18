@@ -224,22 +224,35 @@ console.log('\n[L12] combat reads as a battle line');
 const cv = src.slice(src.indexOf('function drawFoes'), src.indexOf('function renderRosterList'));
 ok('ranks run left to right, not stacked', /THEIR BACK/.test(cv) && /YOUR FRONT/.test(cv));
 ok('their front and our front meet in the middle',
-   /band\(foeFrontList, c\.w \* foeCut, c\.w \* 0\.47/.test(cv) &&
+   /band\(foeFrontList, c\.w \* foeCut, c\.w \* foeX1/.test(cv) && /var foeX1 = half - 0\.03/.test(cv) &&
    // v4.8: someone freed from a cell takes the near end of our front rank
-   /var frontX0 = al \? 0\.585 : 0\.53;/.test(cv) && /band\(pFront,\s+c\.w \* frontX0, c\.w \* ourCut/.test(cv));
+   /frontX0 = half \+ \(cst\.ally \? 0\.085 : 0\.03\);/.test(cv) && /band\(pFront,\s+c\.w \* frontX0, c\.w \* ourCut/.test(cv));
 ok('back ranks sit on the outside',
    /band\(foeBackList,\s+c\.w \* 0\.02, c\.w \* foeCut/.test(cv) &&
    /band\(pBack,\s+c\.w \* ourCut, c\.w \* 0\.98/.test(cv));
-// v4.9: each side's half is shared out by how many stand in each rank
-const shareSrc = cv.match(/var share = function \(nBack, nFront\) \{[\s\S]*?\n  \};/);
-const share = shareSrc ? new Function(shareSrc[0] + '; return share;')() : null;
-ok('a lone rank has its whole half of the line', !!share && share(0, 3) === 0 && share(2, 0) === 1);
-ok('two ranks share it by headcount, back figures needing a little less',
-   !!share && Math.abs(share(2, 2) - 0.8 / 1.8) < 1e-9 && share(1, 3) < share(3, 1));
-// v4.9: the 128px ceiling went; the stage now has a size of its own on every
-// screen, so figures follow it, up to a ceiling for very big monitors
+// Dec 2026: one scale for everyone in a fight. Before, each rank was sized by its own headcount, so a fighter stood
+// twice as tall as an orc because there were three orcs. This runs the real layout with the real figures.
+const laySrc = cv.slice(cv.indexOf('  var wide = function'), cv.indexOf('  // the ground the fight is on, under the figures'));
 const ffm = +(src.match(/var FIGHT_FIGURE_MAX = (\d+);/) || [0, 0])[1];
-ok('figures scale with the stage, up to a ceiling', /Math\.min\(c\.h \* 0\.50, step \* 1\.7, FIGHT_FIGURE_MAX\)/.test(cv) &&
+const figSrc = src.slice(src.indexOf('function figureScale('), src.indexOf('/* How far a figure, or one of its poses'));
+const layout = (foes, w = 1000, h = 800, ally = null) => {
+  const M = require('../mitznsimz_minis.js'), lib = M.library, list = a => a.map(id => ({ ref: id, mini: id }));
+  return new Function('cst', 'c', 'foeBackList', 'foeFrontList', 'pBack', 'pFront', 'MINI_LIBRARY', 'miniId', 'miniBounds', 'miniForMonster', 'miniForHero', 'MONSTERS', 'CLASSES', 'FIGHT_FIGURE_MAX', 'MINI_REF_H', 'MINI_SCALE_EXP',
+    figSrc + laySrc + '; return { half, manH, foeX1, frontX0, foeCut, ourCut, share, need: 0.8 * wide(foeBackList) + wide(foeFrontList), tall: id => { var sc = MINI_LIBRARY[id], b = miniBounds(sc); return (b[3] - b[1]) * figureScale(sc, manH); } };')(
+    { ally }, { w, h }, list(foes.back || []), list(foes.front || []), list(['priest.m', 'wizard.f']).map(m => ({ mini: m.mini })), list(['fighter.m', 'fighter.f']).map(m => ({ mini: m.mini })),
+    lib, M.id, M.bounds, r => r, m => m.mini, {}, {}, ffm, 1.16, 0.5); };
+const orcs = layout({ front: ['orc.raider', 'orc.raider', 'orc.raider'], back: ['goblin.archer', 'goblin.archer'] }), one = layout({ front: ['orc.raider'] });
+ok('everyone in a fight is drawn to one scale', /var hgt = manH \* scale/.test(cv) && /ah = manH \* 0\.95/.test(cv) &&
+   [orcs, one].every(l => Math.abs(l.tall('orc.raider') / l.tall('fighter.m') - one.tall('orc.raider') / one.tall('fighter.m')) < 1e-9));
+ok('so a rat is under two thirds of a fighter, a goblin is shorter than one, and a troll and a colossus are taller',
+   one.tall('rat') < one.tall('fighter.m') * 0.65 && one.tall('goblin') < one.tall('fighter.m') * 0.8 && one.tall('troll') > one.tall('fighter.m') && one.tall('colossus') > one.tall('fighter.m') * 1.3,
+   ['rat', 'goblin', 'troll', 'colossus'].map(i => i + ' ' + (one.tall(i) / one.tall('fighter.m')).toFixed(2)).join(', '));
+ok('a crowd makes everyone smaller, and fits its side', orcs.manH < one.manH && orcs.need * orcs.manH <= 1000 * (orcs.foeX1 - 0.02) * 1.15 + 1e-6);
+ok('the side that needs more room has it, within limits', orcs.half > 0.5 && one.half < 0.5 && one.half >= 0.42 && orcs.half <= 0.58);
+ok('on a phone their side never takes more than half, so our names still fit', layout({ front: ['orc.raider', 'orc.raider', 'orc.raider', 'orc.raider'] }, 370, 400).half <= 0.5);
+ok('a lone rank has its whole side of the line', one.foeCut === 0.02 && one.share([], [{ mini: 'fighter.m' }]) === 0 && one.share([{ mini: 'fighter.m' }], []) === 1);
+ok('two ranks share it by width, back figures needing a little less', Math.abs(one.share([{ mini: 'fighter.m' }], [{ mini: 'fighter.m' }]) - 0.8 / 1.8) < 1e-9);
+ok('figures scale with the stage, up to a ceiling', layout({ front: ['troll'] }, 2400, 1400).manH === ffm && layout({ front: ['troll'] }, 500, 400).manH < one.manH &&
    ffm >= 200 && ffm <= 320, String(ffm));
 ok('every rank is captioned', (cv.match(/THEIR BACK|THEIR FRONT|YOUR FRONT|YOUR BACK/g)||[]).length===4);
 ok('band order is fixed by position, not array order', /\.sort\(byPos\)/.test(cv),
@@ -674,11 +687,11 @@ ok('names are clipped to their slot', /var nm = clipTo\(m\.name\.slice\(0, 10\),
 ok('TARGET goes on a friend only where it fits', /isAlly && fits\(nm \+ '  \\u25c0 TARGET', step\)/.test(cv));
 ok('the bar and the name drop below a big figure\'s base',
    /function sizeUnder\(hgt\) \{ under = Math\.max\(0, hgt \* 0\.11 - 5\);/.test(cv) && /ground \+ 9 \+ LBL \+ under/.test(cv));
-ok('captions sit under each rank wherever it falls', /rankCaption\(c\.w \* \(foeCut \+ 0\.47\) \/ 2, 'THEIR FRONT', 'front'\)/.test(cv));
+ok('captions sit under each rank wherever it falls', /rankCaption\(c\.w \* \(foeCut \+ foeX1\) \/ 2, 'THEIR FRONT', 'front'\)/.test(cv));
 
 console.log('\n[L34] front and back, and whose turn it is, at a glance (v6.0)');
 ok('each rank stands on a floor of its own: warm for the front, cool for the back', /var RZ = \{ front: \[227, 169, 60\], back: \[120, 146, 186\] \};/.test(src) &&
-   /rankZone\(c\.w \* frontX0z, c\.w \* ourCutz, groundFront, 'front'/.test(src) && /rankZone\(c\.w \* ourCutz, c\.w \* 0\.98, groundBack, 'back'\)/.test(src));
+   /rankZone\(c\.w \* frontX0, c\.w \* ourCut, groundFront, 'front'/.test(src) && /rankZone\(c\.w \* ourCut, c\.w \* 0\.98, groundBack, 'back'\)/.test(src));
 ok('the back rank\'s ground line is dashed, with a dashed line between the ranks', /if \(kind === 'back'\) g\.setLineDash\(\[6, 5\]\);/.test(src) && /g\.setLineDash\(\[3, 6\]\)/.test(src));
 ok('captions carry a sword for the front and a bow for the back', /\/\/ a sword/.test(src) && /\/\/ a bow/.test(src));
 ok('a banner says whose turn it is, and pops in when it changes hands', /function turnBanner\(g, c, active\)/.test(src) && /'\\u2019S TURN' : 'THEIR TURN'/.test(src) && /turnBanner\(g, c, active\);/.test(src));
