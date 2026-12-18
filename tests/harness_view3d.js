@@ -274,10 +274,10 @@ console.log('\n[V14] the same light in the fights');
 console.log('\n[V15] the party on the other screens');
 {
   const pf = fs.readFileSync('./msdd_portraits.js', 'utf8'), calls = src.match(/MSDDPortraits\.\w+\(/g) || [], guarded = src.match(/if \(typeof MSDDPortraits !== 'undefined'\) MSDDPortraits\.\w+\(/g) || [];
-  ok('eight screens ask for it: party, packs, sheet, victory, the end of a run, the first screen, the town and a find', ['slot', 'pack', 'sheet', 'party', 'scene', 'find'].every(n => calls.includes('MSDDPortraits.' + n + '(')) && calls.length === 8);
+  ok('everything that asks for it: party, packs, sheet, victory, the end of a run, the first screen, the town, a find, and items in three places', ['slot', 'pack', 'sheet', 'party', 'scene', 'find', 'item'].every(n => calls.includes('MSDDPortraits.' + n + '(')) && calls.length === 11);
   ok('and every one does without the file', guarded.length === calls.length);
   const box = { document: {}, window: {} }; new Function('window', 'document', pf)(box.window, box.document); const P = box.window.MSDDPortraits;
-  ok('a picture that fails leaves the screen standing', ['slot', 'pack', 'sheet', 'party', 'scene', 'find'].every(n => { try { P[n]({}, {}); return true; } catch (e) { return false; } }));
+  ok('a picture that fails leaves the screen standing', ['slot', 'pack', 'sheet', 'party', 'scene', 'find', 'item'].every(n => { try { P[n]({}, {}); return true; } catch (e) { return false; } }));
   ok('kept for playing offline', /'\.\/msdd_portraits\.js'/.test(fs.readFileSync('./sw.js', 'utf8')) && src.indexOf('<script src="msdd_portraits.js">') > 0);
   ok('hidden from screen readers, and writes no markup', /aria-hidden/.test(pf) && !/innerHTML/.test(pf));
   const sc = fs.readFileSync('./msdd_scenes.js', 'utf8'), S = new Function(sc + '; return DelveScenes;')();
@@ -290,7 +290,21 @@ console.log('\n[V15] the party on the other screens');
   {
     const W = new Function(pf.slice(pf.indexOf('var WORDS ='), pf.indexOf('};', pf.indexOf('var WORDS =')) + 2) + ' return WORDS;')(), line = src.split('\n').find(l => l.startsWith('var BUNDLED_PACK = ')), pack = JSON.parse(line.slice(19).trim().replace(/;$/, ''));
     const said = Object.values(pack.events).map(e => e.text).concat(...pack.floors.map(f => Object.values(f.features).map(x => x.text)));
-    ok('every Ashkeld event has its picture, by its exact words', Object.values(pack.events).every(e => W[e.text]) && Object.keys(W).every(t => said.includes(t)) && Object.values(W).every(n => AK[n] || FD[n]));
+const mo = fs.readFileSync('./msdd_last_two.js', 'utf8'), MO = new Function(mo + '; return AshkeldMore;')(), gd = fs.readFileSync('./msdd_goods.js', 'utf8'), GD = new Function(gd + '; return DelveGoods;')();
+    ok('every Ashkeld event has its picture, by its exact words', Object.values(pack.events).every(e => W[e.text]) && Object.keys(W).every(t => said.includes(t)) && Object.values(W).every(n => AK[n] || FD[n] || MO[n]));
+    ok('so does every find it describes itself, but for the merchant, who always has one', pack.floors.every(f => Object.values(f.features).every(x => !FD[x.type] || x.type === 'merchant' || !x.text || W[x.text])));
+    // a canvas that only counts, and throws if a picture leaves its state behind
+    const pen = () => { let depth = 0, drawn = 0; return new Proxy({}, { get: (t, k) => k === 'depth' ? depth : k === 'drawn' ? drawn : k in t ? t[k] : k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; } : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => { drawn++; }, set: (t, k, v) => { t[k] = v; return true; } }); };
+    const paints = id => { const g = pen(); return GD.draw(g, id, 40) === true && g.depth === 0 && g.drawn > 0; };
+    ok('every item in the game has a picture', Object.keys(pack.items).every(paints));
+    ok('and so has each kind of thing not yet identified', ['weapon', 'armor', 'shield', 'trinket'].every(k => paints('unknown.' + k)) && GD.draw(pen(), 'it.cat.comb', 40) === false);
+    // what isn't identified is never shown as itself, and an adventure's own item never borrows ours
+    const asked = []; const doc = { createElement: () => ({ style: {}, setAttribute() {}, getContext: () => ({ scale() {} }) }) }, win = {};
+    new Function('window', 'document', 'DelveGoods', 'BUNDLED_PACK', pf)(win, doc, { draw: (g, id) => { asked.push(id); return true; } }, pack);
+    const row = { insertBefore() {} }, show = it => { asked.length = 0; win.MSDDPortraits.item(row, it); return asked.join(); };
+    ok('a cursed ring keeps its secret until it is identified', show({ ref: 'it.ring.fumble', name: 'Ring of Fumbling', slot: 'trinket', unknown: true }) === 'unknown.trinket' && show({ ref: 'it.ring.fumble', name: 'Ring of Fumbling', slot: 'trinket', unknown: false }) === 'it.ring.fumble');
+    ok('an adventure\'s own item has no picture of ours', show({ ref: 'it.dagger', name: 'Cat Comb', slot: 'weapon' }) === '' && show({ ref: 'it.dagger', name: 'Dagger', slot: 'weapon' }) === 'it.dagger');
+    ok('both files are kept for playing offline, with nothing left to chance', ['msdd_last_two.js', 'msdd_goods.js'].every(n => fs.readFileSync('./sw.js', 'utf8').includes("'./" + n + "'")) && !/Math\.random|Date\b|getImageData|https?:/.test(mo + gd));
   }
   ok('the cats keep only their own temple and shop', /!kp \|\| kp === cat/.test(src));
   ok('the testing buttons sit below the pinned row, not in it', /row\.parentNode\.insertBefore\(wrap, row\.nextSibling\)/.test(src) && !/#startRow \.tp-row/.test(src));

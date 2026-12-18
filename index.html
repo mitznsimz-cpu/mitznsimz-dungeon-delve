@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+ybeE60BV3jTzUCJQcWuysuypSUfocdK9kYiskfHsOc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AUXk3pP0mImrcQW0n9s9frxEl52LdnzCRPW4wiiOx6o='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -299,6 +299,7 @@
   .line{display:flex;justify-content:space-between;align-items:center;gap:8px;
     border:1px solid var(--line);padding:8px 10px;margin-bottom:6px}
   .line .l{min-width:0;flex:1 1 auto}
+  @media(max-width:600px){.line.many{flex-wrap:wrap;justify-content:flex-end}.line.many .l{flex:1 1 72%}}
   .line .nm{font-size:13px}
   .line .sub{font:11px/1.5 ui-monospace,Menlo,monospace;color:var(--text-dim)}
   .line button{height:34px;padding:0 12px;font-size:11px;flex:0 0 auto}
@@ -931,6 +932,8 @@
 <script src="msdd_scenes.js"></script>
 <script src="msdd_finds.js"></script>
 <script src="msdd_ashkeld.js"></script>
+<script src="msdd_last_two.js"></script>
+<script src="msdd_goods.js"></script>
 <!-- The shared modules, Hold the Line's, unchanged, and both optional: without
      motion.js fights are drawn still (v4.5); without sound.js they are silent (v4.7). -->
 <script src="motion.js"></script>
@@ -7643,6 +7646,7 @@ function renderInv() {
       if (!it) return;
       var row = document.createElement('div'); row.className = 'invit';
       row.innerHTML = '<div class="nm">' + esc(itemLabel(it)) + ' <span class="empty-note">' + esc(slot) + '</span></div>';
+      if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.item(row, it);
       card.appendChild(row);
     });
 
@@ -7669,6 +7673,7 @@ function renderInv() {
                          (it.charges != null ? ' (' + it.charges + ')' : '')) +
         (it.desc ? '<span class="empty-note"> \u00b7 ' + esc(it.desc) + '</span>' : '');
       row.appendChild(nm);
+      if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.item(row, it);
 
       if (it.use) {
         var t = suggestTarget(party, it);
@@ -7806,7 +7811,7 @@ function townNote(t, bad) {
   el.style.color = bad ? 'var(--red)' : 'var(--gold)';
 }
 
-function line(label, sub, btn, fn, disabled, cls) {
+function line(label, sub, btn, fn, disabled, cls, it) {     // it: the item it's about, for its picture
   var d = document.createElement('div'); d.className = 'line';
   var l = document.createElement('div'); l.className = 'l';
   l.innerHTML = '<div class="nm">' + esc(label) + '</div>' +
@@ -7818,6 +7823,7 @@ function line(label, sub, btn, fn, disabled, cls) {
     b.addEventListener('click', fn);
     d.appendChild(b);
   }
+  if (typeof MSDDPortraits !== 'undefined') MSDDPortraits.item(d, it);
   return d;
 }
 
@@ -8029,14 +8035,14 @@ function renderShop() {
     if (it.damaged) {
       eq.appendChild(line(itemLabel(it), slot + ' \u00b7 repair ' + PRICES.repair + ' gold', 'Repair',
         function () { var r = doRepair(ch, slot, gold); if (r.ok) { gold = r.gold; sfx('clang', 0.6); }
-          townNote(r.notes.join(' '), !r.ok); renderTown(); }, gold < PRICES.repair, 'buy'));
+          townNote(r.notes.join(' '), !r.ok); renderTown(); }, gold < PRICES.repair, 'buy', it));
     } else {
       var uc = upgradeCost(it);
       var maxed = (it.bonus || 0) >= 3;
       eq.appendChild(line(itemLabel(it),
         slot + (maxed ? ' \u00b7 fully worked' : ' \u00b7 upgrade to +' + ((it.bonus || 0) + 1) + ' for ' + uc + ' gold'),
         'Upgrade', function () { var r = doUpgrade(ch, slot, gold); if (r.ok) gold = r.gold;
-          townNote(r.notes.join(' '), !r.ok); renderTown(); }, maxed || gold < uc, 'buy'));
+          townNote(r.notes.join(' '), !r.ok); renderTown(); }, maxed || gold < uc, 'buy', it));
     }
   });
   host.appendChild(eq);
@@ -8045,7 +8051,7 @@ function renderShop() {
     var pk = document.createElement('div'); pk.className = 'sect';
     pk.innerHTML = '<h3>Carried</h3>';
     ch.pack.forEach(function (it, i) {
-      var row = line(itemLabel(it), 'sells for ' + sellValue(it) + ' gold', null);
+      var row = line(itemLabel(it), 'sells for ' + sellValue(it) + ' gold', null, null, 0, '', it);
       if (it.slot !== 'none') {
         var e = document.createElement('button'); e.textContent = 'Equip';
         e.addEventListener('click', function () { var r = equipItem(ch, i);
@@ -8053,6 +8059,7 @@ function renderShop() {
         row.appendChild(e);
       }
       if (it.unknown) {
+        row.className += ' many';
         var idb = document.createElement('button'); idb.textContent = 'Identify ' + identifyCost();
         idb.disabled = gold < identifyCost();
         idb.addEventListener('click', function () { var r = doIdentify(ch, i, gold);
@@ -8114,7 +8121,7 @@ function renderShop() {
         var r = doBuy(ch, ref, gold, { deepest: deepest });
         if (r.ok) { gold = r.gold; sfx('coin'); }
         townNote(r.notes.join(' '), !r.ok); renderTown();
-      }, !usable || gold < price, 'buy'));
+      }, !usable || gold < price, 'buy', probe));
   });
   host.appendChild(st);
 }
