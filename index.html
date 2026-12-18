@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AUXk3pP0mImrcQW0n9s9frxEl52LdnzCRPW4wiiOx6o='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Nk71ynYdxabVGHOnK9F6udTr5n81jsLI0SXtJ7W0wyk='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E0A08">
 <link rel="manifest" href="msdd.webmanifest">
@@ -9013,7 +9013,28 @@ function drawFoes() {
   g.fillStyle = bg; g.fillRect(0, 0, c.w, c.h);
   var placed = !!BACKDROP && MSDD3D.backdrop.draw(BACKDROP, g, c.w, c.h);
 
-  var mid = c.w * 0.5;
+  // sorted by position so nobody jumps sideways between turns
+  var byPos = function (a, b) { return (a.position || 0) - (b.position || 0); };
+  var foeBackList  = cst.foes.filter(function (f) { return f.rank === 'back'; });
+  var foeFrontList = cst.foes.filter(function (f) { return f.rank !== 'back'; });
+  var pFront = party.filter(isFront).sort(byPos);
+  var pBack  = party.filter(function (x) { return !isFront(x); }).sort(byPos);
+
+  // outer edge -> centre, both sides. Everyone is drawn to one scale: the
+  // biggest at which both sides fit. Each side is shared out by how wide its
+  // figures are (the back rank, drawn at 0.8, needs a little less)
+  var wide = function (list) {
+    return list.reduce(function (t, m) {
+      var sc = MINI_LIBRARY[miniId(m.ref ? miniForMonster(m.ref, MONSTERS[m.ref] || { art: m.art }) : miniForHero(m, CLASSES[m.class]))], bb = sc && miniBounds(sc);
+      return t + (bb ? Math.max(0.55, (bb[2] - bb[0]) * figureScale(sc, 1.05)) : 0.7);
+    }, 0);
+  };
+  var share = function (back, front) { var b = wide(back) * 0.8; return b / (b + wide(front) || 1); };
+  var foeW = wide(foeBackList) * 0.8 + wide(foeFrontList), ourW = wide(pBack) * 0.8 + wide(pFront);
+  var half = Math.max(0.42, Math.min(c.w < 480 ? 0.5 : 0.58, foeW / (foeW + ourW || 1))), mid = c.w * half;    // the side that needs more room has it; on a phone, never more than half for them: our names need theirs
+  var foeX1 = half - 0.03, frontX0 = half + (cst.ally ? 0.085 : 0.03);
+  var manH = Math.min(c.h * 0.50, FIGHT_FIGURE_MAX, 1.15 * c.w * Math.min((foeX1 - 0.02) / (foeW || 1), (0.98 - frontX0) / (ourW || 1)));
+  var foeCut = 0.02 + (foeX1 - 0.02) * share(foeBackList, foeFrontList), ourCut = 0.98 - (0.98 - frontX0) * share(pBack, pFront);
 
   // The battle line runs left to right: their back rank, their front rank,
   // the gap between the lines, then our front rank and our back rank.
@@ -9024,8 +9045,8 @@ function drawFoes() {
   // the ground the fight is on, under the figures (v4.3)
   if (cst.ground) drawFightGround(g, c, cst.ground, groundBack);
   // caltrops lie in front of our line while they last: Hold the Line's figure (v4.9)
-  if (cst.caltrops > 0) [0.505, 0.525, 0.545].forEach(function (fx, ci) {
-    drawFigure(g, 'caltrops', c.w * fx, groundFront + 4 - ci % 2 * 6, Math.min(c.h * 0.10, 26),
+  if (cst.caltrops > 0) [0.005, 0.025, 0.045].forEach(function (fx, ci) {
+    drawFigure(g, 'caltrops', mid + c.w * fx, groundFront + 4 - ci % 2 * 6, Math.min(c.h * 0.10, 26),
                { lit: 0.9, alpha: 1, kind: 'neutral', view: 'front' });
   });
 
@@ -9069,13 +9090,11 @@ function drawFoes() {
 
   function band(list, x0, x1, ground, scale, opts) {
     if (!list.length) return;
-    var span = x1 - x0, step = span / list.length;
-    // never let a figure grow past its slot or the panel. v4.9: no longer
-    // stopped at 128px; the stage now has a size of its own on every screen
-    var hgt = Math.min(c.h * 0.50, step * 1.7, FIGHT_FIGURE_MAX) * scale;
+    var hgt = manH * scale, sum = wide(list), at = x0;
     sizeUnder(hgt);
-    list.forEach(function (m, i) {
-      var x = x0 + step * (i + 0.5);
+    list.forEach(function (m) {
+      var step = (x1 - x0) * wide([m]) / sum, x = at + step / 2;
+      at += step;
       if (opts.foe) {
         var idxAll = cst.foes.indexOf(m);
         if (m.bp > 0) foeHits.push({ idx: idxAll, x: x, y: ground, w: step * 0.9, h: hgt * 1.2 });
@@ -9248,37 +9267,19 @@ function drawFoes() {
     g.closePath(); g.fill();
   }
 
-  // sorted by position so nobody jumps sideways between turns
-  var byPos = function (a, b) { return (a.position || 0) - (b.position || 0); };
-  var foeBackList  = cst.foes.filter(function (f) { return f.rank === 'back'; });
-  var foeFrontList = cst.foes.filter(function (f) { return f.rank !== 'back'; });
-  var pFront = party.filter(isFront).sort(byPos);
-  var pBack  = party.filter(function (x) { return !isFront(x); }).sort(byPos);
-
-  // outer edge -> centre, both sides. v4.9: each side's half of the line is
-  // shared out by how many stand in each rank (a back-rank figure is drawn at
-  // 0.8, so needs a little less), so a lone rank has the whole half to itself
-  var share = function (nBack, nFront) {
-    var wb = nBack * 0.8, wf = nFront;
-    return wb + wf > 0 ? wb / (wb + wf) : 0.5;
-  };
-  var foeCut = 0.02 + 0.45 * share(foeBackList.length, foeFrontList.length);
-  var frontX0z = cst.ally ? 0.585 : 0.53, ourCutz = 0.98 - (0.98 - frontX0z) * share(pBack.length, pFront.length);
   if (foeBackList.length) rankZone(c.w * 0.02, c.w * foeCut, groundBack, 'back', foeFrontList.length ? c.w * foeCut : null);
-  if (foeFrontList.length) rankZone(c.w * foeCut, c.w * 0.47, groundFront, 'front');
-  if (pFront.length) rankZone(c.w * frontX0z, c.w * ourCutz, groundFront, 'front', pBack.length ? c.w * ourCutz : null);
-  if (pBack.length) rankZone(c.w * ourCutz, c.w * 0.98, groundBack, 'back');
+  if (foeFrontList.length) rankZone(c.w * foeCut, c.w * foeX1, groundFront, 'front');
+  if (pFront.length) rankZone(c.w * frontX0, c.w * ourCut, groundFront, 'front', pBack.length ? c.w * ourCut : null);
+  if (pBack.length) rankZone(c.w * ourCut, c.w * 0.98, groundBack, 'back');
   band(foeBackList,  c.w * 0.02, c.w * foeCut, groundBack,  0.80, { foe: true });
-  band(foeFrontList, c.w * foeCut, c.w * 0.47, groundFront, 1.00, { foe: true });
+  band(foeFrontList, c.w * foeCut, c.w * foeX1, groundFront, 1.00, { foe: true });
   // someone freed from a cell stands at the near end of our front rank (v4.8)
   var al = cst.ally;
-  var frontX0 = al ? 0.585 : 0.53;
-  var ourCut = 0.98 - (0.98 - frontX0) * share(pBack.length, pFront.length);
   band(pFront,       c.w * frontX0, c.w * ourCut, groundFront, 1.00, {});
   band(pBack,        c.w * ourCut, c.w * 0.98, groundBack,  0.80, {});
   if (al) {
     // as tall as the front rank beside them, in the gap by the line
-    var ax = c.w * 0.542, ah = Math.min(c.h * 0.50, c.w * (ourCut - frontX0) / Math.max(1, pFront.length) * 1.7, FIGHT_FIGURE_MAX) * 0.95;
+    var ax = c.w * (half + 0.042), ah = manH * 0.95;
     moved('ally', ax, groundFront, ah, function (fx, fy, e) {
       g.globalAlpha = e ? Math.max(0, Math.min(1, e.alpha)) : 1;
       drawFigure(g, al.mini || 'monk', fx, fy, ah * 1.05, { lit: 1, alpha: 1, kind: 'hero', view: 'front', want: 'left',
@@ -9292,7 +9293,7 @@ function drawFoes() {
   // rank captions, so the geometry is legible at a glance: coloured as the
   // floors are, a sword for the front, a bow for the back (v6.0)
   if (foeBackList.length)  rankCaption(c.w * (0.02 + foeCut) / 2, 'THEIR BACK', 'back');
-  if (foeFrontList.length) rankCaption(c.w * (foeCut + 0.47) / 2, 'THEIR FRONT', 'front');
+  if (foeFrontList.length) rankCaption(c.w * (foeCut + foeX1) / 2, 'THEIR FRONT', 'front');
   if (pFront.length)       rankCaption(c.w * (frontX0 + ourCut) / 2, 'YOUR FRONT', 'front');
   if (pBack.length)        rankCaption(c.w * (ourCut + 0.98) / 2, 'YOUR BACK', 'back');
   turnBanner(g, c, active);
@@ -14029,7 +14030,7 @@ function drawLoot(g, w, h) {
 var MINI_TIERS = [40, 72, 120, 190, 300];   // pixels per unit
 var MINI_REF_H = 1.16;                        // a man-sized figure, base included
 var MINI_TINT_AMOUNT = 0.8;                   // how much torchlight warms the plastic
-var MINI_SCALE_EXP = 0.5;                     // how much true scale survives: 1 = all, 0 = none
+var MINI_SCALE_EXP = 0.5;                     // how much true scale survives (more in a fight): 1 = all, 0 = none
 
 if (typeof document !== 'undefined' && document.createElement) {
   miniSetCanvasFactory(function (w, h) {
@@ -14046,7 +14047,7 @@ function miniLook(finish, who) {
 /* How many pixels one of a figure's own units comes to, at this height. */
 function figureScale(sc, figH, maxW) {
   var bb = miniBounds(sc), hb = bb[3] - bb[1];
-  var shown = figH * Math.pow(hb * (sc.scale || 1) / MINI_REF_H, MINI_SCALE_EXP);
+  var shown = figH * Math.pow(hb * (sc.scale || 1) / MINI_REF_H, typeof cst !== 'undefined' && cst ? 0.75 : MINI_SCALE_EXP);
   var u = shown / hb;
   // and a wide one (a colossus, a horror, a wolf side-on) never spills into the next slot
   if (maxW > 0 && (bb[2] - bb[0]) * u > maxW) u = maxW / (bb[2] - bb[0]);
